@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三陽機車報價 v1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 店頭報價工具，快、清楚、一眼看到價錢
+   IDEA: 車行櫃台上的報價卡
+   PICTURE: 選好車款後的大報價卡（代號最大）
+   COLOUR: 白底、三陽紅 #d7000f 為主、墨黑字、淡灰卡片
+   TYPE / LAYOUT: Noto Sans TC；上方車系按鈕列，選車列表，下方報價卡 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121214);--ink:light-dark(#17171a,#f1f1f3);--mute:light-dark(#6b6b73,#a0a0aa);--card:light-dark(#f4f4f6,#1d1d21);--line:light-dark(#e3e3e8,#2c2c33);--red:#d7000f;--redbg:light-dark(#fff0f1,#2a1214)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;padding:14px max(4vw,14px) 12px}
+header h1{margin:0;font-size:20px;font-weight:900}
+header p{margin:2px 0 0;font-size:13px;opacity:.9}
+.wrap{max-width:900px;margin:0 auto;padding:12px max(4vw,12px) 40px}
+.srch{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.srch:focus{outline:2px solid var(--red);border-color:transparent}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chips button{flex:none;font:inherit;font-size:15px;min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chips button.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.list{display:grid;gap:8px;margin-top:8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid transparent;border-radius:12px;padding:10px 14px;min-height:56px;cursor:pointer}
+.item.on{border-color:var(--red);background:var(--redbg)}
+.item b{display:block;font-size:15px;line-height:1.3}
+.item small{color:var(--mute);font-size:13px}
+.item .cd{font-weight:900;color:var(--red);font-size:17px;letter-spacing:.05em;white-space:nowrap}
+.quote{background:var(--card);border-radius:18px;padding:18px;margin-top:12px;border-top:6px solid var(--red)}
+.quote h2{margin:0;font-size:clamp(20px,5vw,28px);line-height:1.15}
+.quote .sub{color:var(--mute);font-size:14px;margin-top:4px}
+.big{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
+.big>div{flex:1 1 140px;background:var(--bg);border-radius:14px;padding:12px 14px}
+.big span{display:block;font-size:13px;color:var(--mute)}
+.big strong{display:block;font-size:clamp(26px,7vw,36px);font-weight:900;line-height:1.1;white-space:nowrap}
+.big .code strong{color:var(--red);letter-spacing:.06em}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:500}
+.sec{margin-top:16px}.sec h3{font-size:14px;color:var(--mute);margin:0 0 6px;font-weight:500}
+.promo{white-space:pre-line;background:var(--redbg);border-radius:12px;padding:10px 12px;font-size:15px}
+.cols{display:flex;flex-wrap:wrap;gap:6px}.cols span{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:14px}
+.btns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btns button{font:inherit;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:700;cursor:pointer}
+.btns button.g{background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
+.legend{font-size:13px;color:var(--mute);margin-top:22px;line-height:1.7}
+.notes{font-size:13px;color:var(--mute);margin-top:10px}
+.notes summary{cursor:pointer;min-height:32px}
+.empty{color:var(--mute);padding:20px;text-align:center}
+.hide{display:none}
+</style></head><body>
+<header><h1>三陽機車報價 <span style="font-weight:500;font-size:14px">v1</span></h1><p>115年12月（12/01～12/31）北北基・韋德車業</p></header>
+<div class="wrap">
+<input id="q" class="srch" type="search" placeholder="搜尋車款或代號，例如 JET、迪爵、FKB16" autocomplete="off">
+<div id="chips" class="chips"></div>
+<div id="quote"></div>
+<div id="list" class="list"></div>
+<div class="legend">報價代號：E1 Z2 M3 S4 F5 L6 H7 B8 G9 O0，K＝與前一碼重複</div>
+<details class="notes"><summary>注意事項</summary>
+<p>1. 現金車：WOO／活力／迪爵(FC系列)／檔車，加價+4,000元可做12/24期分期；再加+2,000元可做36期分期。<br>
+2. 現金/12期/24期同價車：Fiddle系／JET系列／4MICA系列／Attila／全新迪爵(FU系列)，加+2,000元可做36期分期。<br>
+3. 公司提供信用卡分期，DRG BT、MMB CU 不適用信用卡專案；刷卡人須為新車車主二等親內，且須足額。<br>
+4. 公司搭贈之加油卡與保險（六百萬安心險、丟賠）不得折換現金。<br>
+5. 全機種兩年保固；道路救援080免付費專線 080-9020-080。<br>
+6. JET系列／MMB CU 分期加贈六百萬安心守護險。</p></details>
+</div>
+<script>
+{
+const D=[{"g": "WOO", "n": "WOO 115", "t": "CBS(鼓)", "c": "HJ11U3", "col": "淺棕/銀/白/粉紅", "msrp": 62500, "off": 5500, "cash": 57000, "code": "FKFOK", "i24": 61000, "m12": 5083, "m24": 2542, "i36": 63000, "m36": 1750, "p": "1.『分期』購車『再』加贈丟車賠車保障\n2.三陽汰舊再加碼2,000元（匯款，需配合汰舊換新）"}, {"g": "Fiddle", "n": "Fiddle 115 LT", "t": "CBS(碟)", "c": "FM11W9", "col": "白/消光黑/銀/消光銀紫", "msrp": 82000, "off": 6000, "cash": 76000, "code": "HSFOK", "i24": 76000, "m12": 6333, "m24": 3167, "i36": 78000, "m36": 2167, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障\n3.時尚獎學金加碼1,500元加油卡"}, {"g": "Fiddle", "n": "Fiddle 125 (空冷)(電驅版)", "t": "CBS(碟)", "c": "FAE12D2-H", "col": "黑/白/消光銀紫/消光棕", "msrp": 93000, "off": 10000, "cash": 83000, "code": "BEFOK", "i24": 83000, "m12": 6917, "m24": 3458, "i36": 85000, "m36": 2361, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障"}, {"g": "Fiddle", "n": "Fiddle 125 (空冷)(電驅版)", "t": "ABS(碟)", "c": "FAE12B2-H", "col": "黑/白", "msrp": 99000, "off": 10000, "cash": 89000, "code": "BHFOK", "i24": 89000, "m12": 7417, "m24": 3708, "i36": 91000, "m36": 2528, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障"}, {"g": "Fiddle", "n": "Fiddle DX 158 (水冷)(電驅版)", "t": "ABS TCS(雙碟)", "c": "FAE16T2-H", "col": "黑/消光綠/消光銀", "msrp": 115500, "off": 10000, "cash": 105500, "code": "EOSOKO", "i24": 105500, "m12": 8792, "m24": 4396, "i36": 107500, "m36": 2986, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障"}, {"g": "蜂鳥", "n": "CLB CU 125 蜂鳥(電驅版)", "t": "CBS(碟)", "c": "FYA12D5-H", "col": "銀/消光白/消光棕/消光粉/消光紫", "msrp": 91000, "off": 8000, "cash": 83000, "code": "BEFOK", "i24": 83000, "m12": 6917, "m24": 3458, "i36": 85000, "m36": 2361, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障\n3.時尚獎學金加碼1,500元加油卡"}, {"g": "VIVO", "n": "活力 VIVO125", "t": "CBS(鼓)", "c": "FX12T5", "col": "藍/灰/白/銀淺紫(消光)", "msrp": 65500, "off": 11000, "cash": 54500, "code": "FMOKO", "i24": 58500, "m12": 4875, "m24": 2438, "i36": 60500, "m36": 1681, "p": "1.『分期』購車『再』加贈丟車賠車保障"}, {"g": "VIVO", "n": "活力 VIVO125", "t": "CBS(碟)", "c": "FX12V7", "col": "藍/灰/白/銀淺紫(消光)", "msrp": 69000, "off": 11000, "cash": 58000, "code": "FLFOK", "i24": 62000, "m12": 5167, "m24": 2583, "i36": 64000, "m36": 1778, "p": "1.『分期』購車『再』加贈丟車賠車保障"}, {"g": "迪爵", "n": "迪爵125 (瘦迪升級版)", "t": "CBS(鼓)", "c": "FCB12Z1", "col": "消光藍/消光紫/消光灰", "msrp": 78500, "off": 15500, "cash": 63000, "code": "LEFOK", "i24": 67000, "m12": 5583, "m24": 2792, "i36": 69000, "m36": 1917, "p": "1.『分期』購車『再』加贈丟車賠車保障\n2.三陽汰舊再加碼6,000元（匯款，需配合汰舊換新）"}, {"g": "迪爵", "n": "迪爵125 (瘦迪升級版)", "t": "CBS(碟)", "c": "FCB12D1", "col": "消光藍/消光紫/消光灰/消光白", "msrp": 81500, "off": 15500, "cash": 66000, "code": "LSFOK", "i24": 70000, "m12": 5833, "m24": 2917, "i36": 72000, "m36": 2000, "p": "1.『分期』購車『再』加贈丟車賠車保障\n2.三陽汰舊再加碼6,000元（匯款，需配合汰舊換新）"}, {"g": "迪爵", "n": "全新迪爵125 (胖迪雙火星塞+電驅版)", "t": "CBS(鼓)", "c": "FU12T4-H", "col": "消光灰/白/消光藍/消光紅/消光銀", "msrp": 81500, "off": 16000, "cash": 65500, "code": "LSOKO", "i24": 65500, "m12": 5458, "m24": 2729, "i36": 67500, "m36": 1875, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障"}, {"g": "迪爵", "n": "全新迪爵125 (胖迪雙火星塞+電驅版)", "t": "CBS(碟)", "c": "FU12V5-H", "col": "消光灰/白/消光藍/消光紅/消光銀", "msrp": 84500, "off": 16000, "cash": 68500, "code": "LHOKO", "i24": 68500, "m12": 5708, "m24": 2854, "i36": 70500, "m36": 1958, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障"}, {"g": "Z1", "n": "Z1 attila", "t": "CBS(雙碟)", "c": "FR12V7", "col": "白/消光灰", "msrp": 82500, "off": 4000, "cash": 78500, "code": "HKOKO", "i24": 78500, "m12": 6542, "m24": 3271, "i36": 80500, "m36": 2236, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障"}, {"g": "Z1", "n": "Z1 attila", "t": "ABS(雙碟)", "c": "FR12V9", "col": "黑/消光藍", "msrp": 91500, "off": 2000, "cash": 89500, "code": "BKOKO", "i24": 89500, "m12": 7458, "m24": 3729, "i36": 91500, "m36": 2542, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障"}, {"g": "JET", "n": "JET SR125 (空冷)CBS2.0", "t": "CBS(雙碟)", "c": "FK12W2Z1", "col": "消光灰淺棕/消光灰綠/白粉紅", "msrp": 98500, "off": 7000, "cash": 91500, "code": "GOKOK", "i24": 91500, "m12": 7625, "m24": 3813, "i36": 93500, "m36": 2597, "p": "1.享24期『零』利率\n2.『分期』購車加贈六百萬安心守護險\n3.開學獎學金2,000元（匯款，不需汰舊）"}, {"g": "JET", "n": "JET SR125 (空冷)ABS", "t": "ABS(雙碟)", "c": "FK12W1", "col": "消光灰淺棕/消光灰綠/白粉紅", "msrp": 101500, "off": 2000, "cash": 99500, "code": "GBOKO", "i24": 99500, "m12": 8292, "m24": 4146, "i36": 101500, "m36": 2819, "p": "1.享24期『零』利率\n2.『分期』購車加贈六百萬安心守護險\n3.開學獎學金2,000元（匯款，不需汰舊）"}, {"g": "JET", "n": "JET SL125 (水冷)", "t": "ABS TCS(雙碟)", "c": "FKB12T2-H", "col": "白黑/消光黑黑/消光綠黑", "msrp": 112000, "off": 7000, "cash": 105000, "code": "EOMFOK", "i24": 105000, "m12": 8750, "m24": 4375, "i36": 107000, "m36": 2972, "p": "1.享24期『零』利率\n2.『分期』購車加贈六百萬安心守護險\n3.三陽汰舊再加碼3,000元（匯款，需配合汰舊換新）"}, {"g": "JET", "n": "JET SL+ 158 (水冷)", "t": "ABS TCS(雙碟)", "c": "FKB16T3-H", "col": "白黑/紫黑/消光黑黑/消光銀黑", "msrp": 118000, "off": 7000, "cash": 111000, "code": "EOGFOK", "i24": 111000, "m12": 9250, "m24": 4625, "i36": 113000, "m36": 3139, "p": "1.享24期『零』利率\n2.『分期』購車加贈六百萬安心守護險\n3.三陽汰舊再加碼3,000元（匯款，需配合汰舊換新）"}, {"g": "JET", "n": "JET SL+ 158 (水冷)C-TCS版", "t": "ABS TCS(碟)", "c": "FKB16T4-H", "col": "白黑/紫黑/消光黑黑/消光銀黑", "msrp": 121000, "off": 7000, "cash": 114000, "code": "EKZFOK", "i24": 114000, "m12": 9500, "m24": 4750, "i36": 116000, "m36": 3222, "p": "1.享24期『零』利率\n2.『分期』購車加贈六百萬安心守護險\n3.三陽汰舊再加碼3,000元（匯款，需配合汰舊換新）"}, {"g": "KRN", "n": "KRN BT 125 電驅版", "t": "ABS(雙碟)", "c": "KR12W3-H", "col": "白黑/消光灰黑", "msrp": 101500, "off": 3000, "cash": 98500, "code": "GHOKO", "i24": 98500, "m12": 8208, "m24": 4104, "i36": 100500, "m36": 2792, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障"}, {"g": "4MICA", "n": "4MICA125 CBS版電驅版", "t": "CBS(碟)", "c": "AL12W6-H", "col": "消光黑/黑/消光銀淺紫/白/消光金/灰", "msrp": 90000, "off": 4000, "cash": 86000, "code": "BSFOK", "i24": 86000, "m12": 7167, "m24": 3583, "i36": 88000, "m36": 2444, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障\n3.加碼1,000元加油卡 或 後貨架（價值4,000元）（二選一）"}, {"g": "4MICA", "n": "4MICA150", "t": "(碟)", "c": "AL15W4", "col": "消光黑/黑/消光銀淺紫/白/消光金/灰", "msrp": 96000, "off": 4000, "cash": 92000, "code": "GOFOK", "i24": 92000, "m12": 7667, "m24": 3833, "i36": 94000, "m36": 2611, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障\n3.加碼1,000元加油卡 或 後貨架（價值4,000元）（二選一）"}, {"g": "4MICA", "n": "4MICA125 ABS版電驅版", "t": "ABS(碟)", "c": "AL12W7-H", "col": "消光黑/黑/消光銀淺紫/白", "msrp": 96000, "off": 4000, "cash": 92000, "code": "GOFOK", "i24": 92000, "m12": 7667, "m24": 3833, "i36": 94000, "m36": 2611, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障\n3.加碼1,000元加油卡 或 後貨架（價值4,000元）（二選一）"}, {"g": "4MICA", "n": "4MICA150 ABS版電驅版", "t": "ABS(碟)", "c": "AL15W8-H", "col": "消光黑/黑/消光銀淺紫/白/消光金/灰", "msrp": 103000, "off": 4000, "cash": 99000, "code": "GHFOK", "i24": 99000, "m12": 8250, "m24": 4125, "i36": 101000, "m36": 2806, "p": "1.享24期『零』利率\n2.『分期』購車『再』加贈丟車賠車保障\n3.加碼1,000元加油卡 或 後貨架（價值4,000元）（二選一）"}, {"g": "DRG", "n": "DRG BT二代 Keyset電驅版(一般鑰匙版)", "t": "ABS TCS(雙碟)", "c": "TBB16T6-H", "col": "消光黑/消光綠/紫/消光白", "msrp": 123000, "off": 3000, "cash": 120000, "code": "EKBFOK", "i24": null, "m12": null, "m24": null, "i36": 123000, "m36": 3417, "p": "1.享36期零利率\n2.『分期』購車加贈六百萬安心守護險"}, {"g": "DRG", "n": "DRG BT二代 Keyset電驅版(鑰匙彎道特仕版)", "t": "ABS TCS(碟)", "c": "TBB16T9-H", "col": "消光黑/消光綠/紫/消光白", "msrp": 126000, "off": 3000, "cash": 123000, "code": "EZEFOK", "i24": null, "m12": null, "m24": null, "i36": 126000, "m36": 3500, "p": "1.享36期零利率\n2.『分期』購車加贈六百萬安心守護險"}, {"g": "DRG", "n": "DRG BT二代 Keyless電驅版(晶片鑰匙/彎道特仕版)", "t": "ABS TCS(碟)", "c": "TBB16T7-H", "col": "消光黑/消光白", "msrp": 128000, "off": 3000, "cash": 125000, "code": "EZMFOK", "i24": null, "m12": null, "m24": null, "i36": 128000, "m36": 3556, "p": "1.享36期零利率\n2.『分期』購車加贈六百萬安心守護險"}, {"g": "曼巴", "n": "MMB CU 曼巴(電驅版)", "t": "ABS TCS(雙碟)", "c": "TDA16T6-H", "col": "消光綠/消光白/消光銀/消光黑", "msrp": 118000, "off": null, "cash": 118000, "code": "EKLFOK", "i24": null, "m12": null, "m24": null, "i36": 121000, "m36": 3361, "p": "1.享36期零利率\n2.『分期』購車加贈六百萬安心守護險"}, {"g": "檔車", "n": "野狼 125", "t": "(鼓)", "c": "PA12MB", "col": "藍/紅", "msrp": 80500, "off": null, "cash": 80500, "code": "HGOKO", "i24": 84500, "m12": 7042, "m24": 3521, "i36": 86500, "m36": 2403, "p": "1.『分期』購車『再』加贈丟車賠車保障"}, {"g": "檔車", "n": "傳狼 125", "t": "(碟)", "c": "PA12MA", "col": "銀/消光黑", "msrp": 89500, "off": null, "cash": 89500, "code": "BKOKO", "i24": 93500, "m12": 7792, "m24": 3896, "i36": 95500, "m36": 2653, "p": "1.『分期』購車『再』加贈丟車賠車保障"}];
+const $=s=>document.querySelector(s);
+const f=n=>n==null?'—':n.toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const groups=['全部',...new Set(D.map(d=>d.g))];
+let g='全部',sel=null,showCode=true;
+try{const s=localStorage.getItem('wq_sel');if(s!=null&&D[s])sel=+s}catch(e){}
+function chips(){$('#chips').innerHTML=groups.map(x=>`<button class="${x===g?'on':''}" data-g="${esc(x)}">${esc(x)}</button>`).join('')}
+function list(){
+  const q=$('#q').value.trim().toLowerCase();
+  const rows=D.map((d,i)=>({d,i})).filter(({d})=>(g==='全部'||d.g===g)&&(!q||(d.n+d.c+d.t+d.g).toLowerCase().includes(q)));
+  $('#list').innerHTML=rows.length?rows.map(({d,i})=>`<button class="item ${i===sel?'on':''}" data-i="${i}"><span><b>${esc(d.n)}</b><small>${esc(d.t)}・${esc(d.c)}</small></span><span class="cd">${showCode?esc(d.code):''}</span></button>`).join(''):'<div class="empty">找不到車款</div>';
+}
+function quote(){
+  if(sel==null){$('#quote').innerHTML='';return}
+  const d=D[sel];
+  const inst=d.i24!=null?`<tr><td>12 期</td><td>${f(d.i24)}</td><td>${f(d.m12)} / 月</td></tr><tr><td>24 期</td><td>${f(d.i24)}</td><td>${f(d.m24)} / 月</td></tr>`:`<tr><td>12／24 期</td><td colspan="2" style="text-align:right">無</td></tr>`;
+  $('#quote').innerHTML=`<div class="quote">
+  <h2>${esc(d.n)}</h2><div class="sub">${esc(d.t)}・${esc(d.c)}</div>
+  <div class="big">
+    <div class="code ${showCode?'':'hide'}"><span>報價代號</span><strong>${esc(d.code)}</strong></div>
+    <div><span>現金價（直扣後）</span><strong>${f(d.cash)}</strong></div>
+  </div>
+  <table><tr><th>建議售價</th><th>直扣</th><th>直扣後</th></tr><tr><td>${f(d.msrp)}</td><td>${d.off?'-'+f(d.off):'—'}</td><td>${f(d.cash)}</td></tr></table>
+  <div class="sec"><h3>分期</h3><table><tr><th>期數</th><th>總價</th><th>期付金</th></tr>${inst}<tr><td>36 期</td><td>${f(d.i36)}</td><td>${f(d.m36)} / 月</td></tr></table></div>
+  <div class="sec"><h3>車色</h3><div class="cols">${d.col.split('/').map(c=>`<span>${esc(c)}</span>`).join('')}</div></div>
+  <div class="sec"><h3>消費者促銷</h3><div class="promo">${esc(d.p)}</div></div>
+  <div class="btns"><button id="cp">複製報價文字</button><button class="g" id="tg">${showCode?'隱藏代號（給客人看）':'顯示代號'}</button><button class="g" id="cl">換車款</button></div>
+  </div>`;
+}
+function txt(d){
+  let s=`【韋德車業】三陽 ${d.n}\n${d.t}・${d.c}\n現金價：${f(d.cash)} 元（建議售價 ${f(d.msrp)}${d.off?'，直扣 '+f(d.off):''}）\n`;
+  if(d.i24!=null)s+=`12期：每月 ${f(d.m12)}（總價 ${f(d.i24)}）\n24期：每月 ${f(d.m24)}（總價 ${f(d.i24)}）\n`;
+  s+=`36期：每月 ${f(d.m36)}（總價 ${f(d.i36)}）\n車色：${d.col}\n促銷：\n${d.p}\n※ 115年12月報價，12/31前有效\n韋德車業 (02)2998-7231 LINE @wademoto`;
+  return s;
+}
+function render(){chips();list();quote()}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g=b.dataset.g;chips();list()});
+$('#q').addEventListener('input',list);
+$('#list').addEventListener('click',e=>{const b=e.target.closest('.item');if(!b)return;sel=+b.dataset.i;try{localStorage.setItem('wq_sel',sel)}catch(x){}list();quote();$('#quote').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#quote').addEventListener('click',e=>{
+  if(e.target.id==='tg'){showCode=!showCode;list();quote()}
+  if(e.target.id==='cl'){sel=null;quote();$('#q').focus()}
+  if(e.target.id==='cp'){const b=e.target;navigator.clipboard.writeText(txt(D[sel])).then(()=>{b.textContent='已複製 ✓';setTimeout(()=>b.textContent='複製報價文字',1500)}).catch(()=>{b.textContent='無法複製'})}
+});
+render();
+}
+</script></body></html>
