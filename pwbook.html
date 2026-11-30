@@ -2,11 +2,12 @@
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>帳密本 v3</title>
+<meta name="theme-color" content="#0f1115">
+<title>帳密本 v4</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* 帳密本 v3 — GitHub Pages + GAS 版（表單簡化：名稱可留空、分類一點就選） */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#15171c,#eef0f3);--mut:light-dark(#5d6470,#9aa1ad);--card:light-dark(#f3f4f6,#1a1d23);--line:light-dark(#e2e4e8,#2a2e36);--acc:#ff5a1f;--accd:light-dark(#d9430c,#ff7a45);--bad:light-dark(#c62828,#ff6b6b)}
+/* 帳密本 v4 — 固定深色版；新增「記事」分頁（不加密，可放照片、連結、檔案） */
+:root{color-scheme:dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#15171c,#eef0f3);--mut:light-dark(#5d6470,#9aa1ad);--card:light-dark(#f3f4f6,#1a1d23);--line:light-dark(#e2e4e8,#2a2e36);--acc:#ff5a1f;--accd:light-dark(#d9430c,#ff7a45);--bad:light-dark(#c62828,#ff6b6b)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 button,input,textarea{font:inherit;color:inherit}
@@ -64,6 +65,17 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:8px 16px 40px}
 .delc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:10px;border-radius:10px;background:var(--card)}
 .cpick{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
 details.more{margin:4px 0 12px}details.more summary{cursor:pointer;color:var(--mut);font-size:15px;padding:8px 0;min-height:44px;display:flex;align-items:center}
+.tabs{display:flex;gap:6px;padding:12px max(4vw,16px) 0;max-width:980px;margin:0 auto}
+.tab{flex:1;max-width:200px;font-weight:700;border-radius:10px}
+.tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.nbody{margin:4px 0 6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
+.nbody.open{display:block}
+.nlink{display:block;color:var(--accd);overflow-wrap:anywhere;font-size:15px;padding:4px 0}
+.card .thumbs .th{padding:0;min-height:0}
+.frow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.frow .val{flex:1;overflow-wrap:anywhere;font-size:14px}
+.frow a,.frow button{min-height:40px;padding:0 12px;font-size:14px;display:inline-flex;align-items:center;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none}
+.acts2{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.acts2 button{min-height:40px;font-size:14px}
 .hint{color:var(--mut);font-size:13px;margin:0 0 8px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:6px 0 4px}
 .th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--mut)}
@@ -124,11 +136,12 @@ details.more{margin:4px 0 12px}details.more summary{cursor:pointer;color:var(--m
 <section id="v-main" hidden>
 <header class="bar"><div><h1>帳密本</h1><small id="count"></small></div>
 <div class="acts"><button class="pri" id="b-add">＋ 新增</button><button id="b-set">設定</button><button id="b-lock">鎖定</button></div></header>
+<nav class="tabs"><button type="button" class="tab on" data-tab="pw">帳密</button><button type="button" class="tab" data-tab="note">記事</button></nav>
 <div class="tools"><input id="q" type="search" placeholder="搜尋名稱、帳號、網址、備註…" aria-label="搜尋">
-<div class="chips"><button id="sort" class="chip" type="button">排序：最近更改</button></div>
-<div id="cats" class="chips"></div></div>
+<div id="pwtools"><div class="chips"><button id="sort" class="chip" type="button">排序：最近更改</button></div>
+<div id="cats" class="chips"></div></div></div>
 <div id="list" class="list"></div>
-<footer>帳密本 v3 · 閒置 5 分鐘自動上鎖</footer>
+<footer>帳密本 v4 · 閒置 5 分鐘自動上鎖</footer>
 </section>
 
 <!-- 編輯 -->
@@ -151,6 +164,21 @@ details.more{margin:4px 0 12px}details.more summary{cursor:pointer;color:var(--m
 <p class="hint" id="ed-phmsg"></p>
 <div class="btns"><button type="button" id="ed-del" class="ghost sp">刪除</button><button type="button" id="ed-cancel">取消</button><button class="pri" id="ed-save">儲存</button></div>
 <div id="ed-delc" class="delc" hidden><span>確定刪除這筆（含照片）？</span><button type="button" id="ed-delyes" class="danger">刪除</button><button type="button" id="ed-delno">不要</button></div>
+</form></div>
+
+<!-- 記事編輯 -->
+<div id="ndlg" class="ov" hidden><form id="f-nt" class="sheet" autocomplete="off">
+<h2 id="nt-title-h">新增記事</h2>
+<label>標題（可留空）<input id="nt-title" placeholder="留空就用內容第一行"></label>
+<label>內容<textarea id="nt-body" style="min-height:180px" placeholder="從 LINE 記事本複製貼上…"></textarea></label>
+<label>連結（一行一個）<textarea id="nt-links" style="min-height:70px" placeholder="https://" autocapitalize="off" spellcheck="false"></textarea></label>
+<div style="font-weight:500;font-size:15px">照片、檔案</div>
+<div id="nt-thumbs" class="thumbs"></div>
+<div id="nt-docs"></div>
+<label class="addph">＋ 加照片／檔案<input id="nt-file" type="file" multiple></label>
+<p class="hint" id="nt-msg">單一檔案上限 20MB，照片會自動縮小。</p>
+<div class="btns"><button type="button" id="nt-del" class="ghost sp">刪除</button><button type="button" id="nt-cancel">取消</button><button class="pri" id="nt-save">儲存</button></div>
+<div id="nt-delc" class="delc" hidden><span>確定刪除這則（含照片、檔案）？</span><button type="button" id="nt-delyes" class="danger">刪除</button><button type="button" id="nt-delno">不要</button></div>
 </form></div>
 
 <!-- 設定 -->
@@ -187,7 +215,8 @@ const rid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math
 
 let API='';try{API=localStorage.getItem(LS)||''}catch(e){}
 let meta=null,dek=null,dekRaw=null,auth=null,entries=[],q='',cat='全部',byRecent=true,editing=null,edPhotos=[],edAdded=[],idleT=null,hiddenAt=0,toastT=null;
-const shown=new Set(),photoURL=new Map();
+let tab='pw',notes=[],ntEditing=null,ntFiles=[],ntAdded=[];
+const shown=new Set(),photoURL=new Map(),fileURL=new Map();
 
 /* ---------- 共用 ---------- */
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
@@ -244,7 +273,7 @@ $('#f-setup').addEventListener('submit',async e=>{
     const raw=crypto.getRandomValues(new Uint8Array(32));
     const wrap=await seal(d.kek,raw);
     auth=null;await api('setup',{salt,iter:ITER,wrap,auth:d.auth});
-    auth=d.auth;meta={exists:true,salt,iter:ITER};await useDek(raw);entries=[];
+    auth=d.auth;meta={exists:true,salt,iter:ITER};await useDek(raw);entries=[];notes=[];
     $('#su-pw').value=$('#su-pw2').value='';busy();openMain();toast('帳密本已建立');
   }catch(x){busy();$('#su-err').textContent=x.code==='exists'?'已經建立過了，請重新整理後解鎖':errMsg(x)}
 });
@@ -252,17 +281,19 @@ $('#f-setup').addEventListener('submit',async e=>{
 $('#f-lock').addEventListener('submit',async e=>{
   e.preventDefault();
   try{
-    busy('連線中…（1/4）');
+    busy('連線中…（1/5）');
     meta=await api('meta');
-    busy('核對主密碼…（2/4）');
+    busy('核對主密碼…（2/5）');
     const d=await deriveAll($('#lk-pw').value,meta.salt,meta.iter);
     auth=d.auth;
-    busy('讀取資料…（3/4）');
+    busy('讀取帳密…（3/5）');
     const res=await api('list');
-    busy('解開資料…（4/4）');
+    busy('解開帳密…（4/5）');
     await useDek(await open(d.kek,res.wrap));
     entries=[];
     for(const r of res.rows){try{const o=JSON.parse(dec.decode(await open(dek,r.ct)));entries.push({...o,id:r.id,c:r.c,t:r.t,photos:o.photos||[]})}catch(x){}}
+    busy('讀取記事…（5/5）');
+    try{notes=(await api('noteList')).rows}catch(x){notes=[];if(x.code)setTimeout(()=>toast('記事讀不到：後端請更新到 v3'),400)}
     $('#lk-pw').value='';$('#lk-err').textContent='';busy();openMain();
   }catch(x){auth=null;busy();$('#lk-err').textContent=errMsg(x)}
 });
@@ -270,6 +301,10 @@ $('#f-lock').addEventListener('submit',async e=>{
 /* ---------- 主畫面 ---------- */
 function openMain(){show('main');render();resetIdle()}
 function render(){
+  for(const b of document.querySelectorAll('.tab'))b.classList.toggle('on',b.dataset.tab===tab);
+  $('#pwtools').hidden=tab!=='pw';
+  $('#q').placeholder=tab==='pw'?'搜尋名稱、帳號、網址、備註…':'搜尋記事內容、連結、檔名…';
+  if(tab==='note'){renderNotes();return}
   const cats=['全部',...[...new Set(entries.map(e=>e.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'))];
   if(!cats.includes(cat))cat='全部';
   $('#cats').hidden=cats.length<2;
@@ -304,6 +339,7 @@ $('#q').addEventListener('input',e=>{q=e.target.value;render()});
 $('#sort').onclick=()=>{byRecent=!byRecent;render()};
 $('#cats').onclick=e=>{const b=e.target.closest('[data-cat]');if(b){cat=b.dataset.cat;render()}};
 $('#list').onclick=e=>{
+  if(tab==='note'){noteClick(e);return}
   const b=e.target.closest('button');if(!b)return;
   const it=entries.find(x=>x.id===b.closest('.card').dataset.id);if(!it)return;
   const a=b.dataset.act;
@@ -313,7 +349,8 @@ $('#list').onclick=e=>{
   else if(a==='sp'){shown.has(it.id)?shown.delete(it.id):shown.add(it.id);render()}
   else if(a==='ph')viewPhotos(it.photos);
 };
-$('#b-add').onclick=()=>openEdit(null);
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b||b.dataset.tab===tab)return;tab=b.dataset.tab;q='';$('#q').value='';render();window.scrollTo(0,0)};
+$('#b-add').onclick=()=>tab==='note'?openNote(null):openEdit(null);
 $('#b-lock').onclick=lock;
 $('#b-set').onclick=()=>{for(const id of['cg-old','cg-new','cg-new2'])$('#'+id).value='';$('#cg-err').textContent='';$('#dset').hidden=false};
 $('#set-close').onclick=()=>$('#dset').hidden=true;
@@ -419,10 +456,125 @@ $('#f-chg').addEventListener('submit',async e=>{
   }catch(x){busy();$('#cg-err').textContent=errMsg(x)}
 });
 
+/* ---------- 記事 ---------- */
+const isImg=f=>/^image\//.test(f.mime||'');
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round((n||0)/1024))+' KB';
+const linesOf=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const ntTitle=n=>n.title||linesOf(n.body)[0]||(n.files&&n.files[0]&&n.files[0].name)||'（無標題）';
+async function fileSrc(id){
+  if(fileURL.has(id))return fileURL.get(id);
+  const r=await api('fileGet',{id},API,120000);
+  const u=URL.createObjectURL(new Blob([ub(r.data)],{type:r.mime||'application/octet-stream'}));
+  fileURL.set(id,u);return u;
+}
+function loadThumbs(root){
+  for(const el of root.querySelectorAll('.th[data-fid]:not([data-ok])')){
+    el.dataset.ok='1';
+    fileSrc(el.dataset.fid).then(u=>{const im=new Image();im.src=u;im.alt='';el.firstChild.replaceWith(im)}).catch(()=>{el.firstChild.textContent='讀不到'});
+  }
+}
+function renderNotes(){
+  const t=q.trim().toLowerCase();
+  const list=notes.filter(n=>!t||[n.title,n.body,n.links,...(n.files||[]).map(f=>f.name)].join(' ').toLowerCase().includes(t)).sort((a,b)=>(b.t||0)-(a.t||0));
+  $('#count').textContent=notes.length+' 則';
+  $('#list').innerHTML=list.length?list.map(noteCard).join(''):`<p class="empty">${notes.length?'找不到符合的記事':'還沒有記事，按「＋ 新增」把 LINE 記事本的內容貼進來'}</p>`;
+  loadThumbs($('#list'));
+}
+function noteCard(n){
+  const files=n.files||[],imgs=files.filter(isImg),docs=files.filter(f=>!isImg(f)),links=linesOf(n.links);
+  const long=String(n.body||'').length>240||linesOf(n.body).length>8;
+  return `<article class="card" data-nid="${esc(n.id)}">
+<div class="top"><h3>${esc(ntTitle(n))}</h3><button class="ghost" data-nact="edit">編輯</button></div>
+${n.body?`<p class="nbody">${esc(n.body)}</p>`:''}
+${long?`<button class="ghost" data-nact="more" style="min-height:36px;font-size:14px">展開全文</button>`:''}
+${links.map(u=>/^https?:\/\//i.test(u)?`<a class="nlink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`:`<span class="nlink" style="color:var(--mut)">${esc(u)}</span>`).join('')}
+${imgs.length?`<div class="thumbs">${imgs.map(f=>`<button type="button" class="th" data-fid="${esc(f.id)}" data-nact="img">載入中</button>`).join('')}</div>`:''}
+${docs.map(f=>`<div class="frow"><span class="val">${esc(f.name)}（${kb(f.size)}）</span><a href="https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view" target="_blank" rel="noopener noreferrer">開啟</a><button type="button" data-nact="dl" data-fid="${esc(f.id)}">下載</button></div>`).join('')}
+<div class="acts2">${n.body||links.length?`<button type="button" data-nact="copy">複製內容</button>`:''}</div>
+<p class="when">建立 ${fmt(n.c)}${n.t&&n.t!==n.c?` · 更改 ${fmt(n.t)}`:''}</p>
+</article>`;
+}
+async function noteClick(e){
+  const b=e.target.closest('[data-nact]');if(!b)return;
+  const n=notes.find(x=>x.id===b.closest('.card').dataset.nid);if(!n)return;
+  const a=b.dataset.nact;
+  if(a==='edit')openNote(n);
+  else if(a==='more'){const p=b.closest('.card').querySelector('.nbody');const o=p.classList.toggle('open');b.textContent=o?'收起':'展開全文'}
+  else if(a==='copy')copy([n.title,n.body,n.links].filter(Boolean).join('\n\n'),'已複製');
+  else if(a==='img'){
+    const ids=(n.files||[]).filter(isImg).map(f=>f.id),start=ids.indexOf(b.dataset.fid);
+    const body=$('#vw-body');body.innerHTML='<p class="msg">載入中…</p>';$('#viewer').hidden=false;
+    const els=[];for(const id of [...ids.slice(start),...ids.slice(0,start)]){try{const im=new Image();im.alt='照片';im.src=await fileSrc(id);els.push(im)}catch(x){const p=document.createElement('p');p.className='msg';p.textContent='有一張照片讀不到';els.push(p)}}
+    if(!$('#viewer').hidden){body.innerHTML='';els.forEach(x=>body.appendChild(x))}
+  }
+  else if(a==='dl'){
+    const f=(n.files||[]).find(x=>x.id===b.dataset.fid);if(!f)return;
+    busy('下載中…');
+    try{const u=await fileSrc(f.id);const l=document.createElement('a');l.href=u;l.download=f.name||'file';document.body.appendChild(l);l.click();l.remove()}catch(x){toast('下載失敗：'+(x.message||x))}
+    busy();
+  }
+}
+function openNote(n){
+  ntEditing=n||null;ntFiles=n?[...(n.files||[])]:[];ntAdded=[];
+  $('#nt-title-h').textContent=n?'編輯記事':'新增記事';
+  $('#nt-title').value=n?n.title:'';$('#nt-body').value=n?n.body:'';$('#nt-links').value=n?n.links:'';
+  $('#nt-del').hidden=!n;$('#nt-delc').hidden=true;$('#nt-msg').textContent='單一檔案上限 20MB，照片會自動縮小。';
+  renderNtFiles();$('#ndlg').hidden=false;
+}
+function renderNtFiles(){
+  $('#nt-thumbs').innerHTML=ntFiles.filter(isImg).map(f=>`<div class="th" data-fid="${esc(f.id)}">載入中<button type="button" class="x" data-rm="${esc(f.id)}" aria-label="移除">×</button></div>`).join('');
+  $('#nt-docs').innerHTML=ntFiles.filter(f=>!isImg(f)).map(f=>`<div class="frow"><span class="val">${esc(f.name)}（${kb(f.size)}）</span><button type="button" data-rm="${esc(f.id)}">移除</button></div>`).join('');
+  loadThumbs($('#nt-thumbs'));
+}
+$('#ndlg').addEventListener('click',e=>{const x=e.target.closest('[data-rm]');if(!x)return;const id=x.dataset.rm;ntFiles=ntFiles.filter(f=>f.id!==id);renderNtFiles()});
+$('#nt-file').addEventListener('change',async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  $('#nt-save').disabled=true;let i=0;
+  for(const f of files){
+    i++;$('#nt-msg').textContent=`上傳 ${i}/${files.length}：${f.name}…`;
+    try{
+      let blob=f,name=f.name||'file',mime=f.type||'application/octet-stream';
+      if(/^image\//.test(mime)&&!/gif|svg/.test(mime)){try{blob=await compress(f);mime='image/jpeg';name=name.replace(/\.[^.]+$/,'')+'.jpg'}catch(x){}}
+      if(blob.size>20*1048576){toast(name+' 超過 20MB，略過');continue}
+      const r=await api('fileUp',{name,mime,data:b64(await blob.arrayBuffer())},API,180000);
+      if(/^image\//.test(r.mime||mime))fileURL.set(r.id,URL.createObjectURL(blob));
+      const meta1={id:r.id,name:r.name||name,mime:r.mime||mime,size:r.size||blob.size};
+      ntFiles.push(meta1);ntAdded.push(r.id);renderNtFiles();
+    }catch(x){toast('上傳失敗：'+(x.message||x))}
+  }
+  $('#nt-msg').textContent='單一檔案上限 20MB，照片會自動縮小。';$('#nt-save').disabled=false;resetIdle();
+});
+$('#nt-cancel').onclick=()=>{if(ntAdded.length)api('fileDel',{ids:ntAdded}).catch(()=>{});$('#ndlg').hidden=true};
+$('#nt-del').onclick=()=>$('#nt-delc').hidden=false;
+$('#nt-delno').onclick=()=>$('#nt-delc').hidden=true;
+$('#nt-delyes').onclick=async()=>{
+  if(!ntEditing)return;busy('刪除中…');
+  try{await api('noteDel',{id:ntEditing.id,files:[...new Set([...(ntEditing.files||[]).map(f=>f.id),...ntAdded])]});notes=notes.filter(x=>x!==ntEditing);$('#ndlg').hidden=true;render();toast('已刪除')}
+  catch(x){toast(errMsg(x))}busy();
+};
+$('#f-nt').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const o={title:$('#nt-title').value.trim(),body:$('#nt-body').value.replace(/\s+$/,''),links:linesOf($('#nt-links').value).join('\n'),files:[...ntFiles]};
+  if(!o.title&&!o.body&&!o.links&&!o.files.length){toast('記事是空的');return}
+  if(o.body.length>49000){toast('內容太長，請分成兩則');return}
+  const id=ntEditing?ntEditing.id:rid();
+  busy('儲存中…');
+  try{
+    const r=await api('notePut',{id,...o});
+    const removed=ntEditing?(ntEditing.files||[]).map(f=>f.id).filter(x=>!ntFiles.some(f=>f.id===x)):[];
+    if(removed.length)api('fileDel',{ids:removed}).catch(()=>{});
+    if(ntEditing)Object.assign(ntEditing,o,{c:r.c,t:r.t});else notes.push({...o,id,c:r.c,t:r.t});
+    ntAdded=[];$('#ndlg').hidden=true;render();toast('已儲存');
+  }catch(x){toast(errMsg(x))}
+  busy();
+});
+
 /* ---------- 上鎖 ---------- */
 function lock(){
   dek=null;dekRaw=null;auth=null;entries=[];shown.clear();editing=null;edPhotos=[];edAdded=[];clearTimeout(idleT);
   for(const u of photoURL.values())URL.revokeObjectURL(u);photoURL.clear();
+  for(const u of fileURL.values())URL.revokeObjectURL(u);fileURL.clear();
+  notes=[];ntEditing=null;ntFiles=[];ntAdded=[];$('#ndlg').hidden=true;
   $('#dlg').hidden=true;$('#dset').hidden=true;$('#viewer').hidden=true;$('#vw-body').innerHTML='';
   $('#list').innerHTML='';$('#q').value='';q='';
   show('lock');
