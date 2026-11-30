@@ -3,10 +3,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0f1115">
-<title>帳密本 v4</title>
+<title>帳密本 v5</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* 帳密本 v4 — 固定深色版；新增「記事」分頁（不加密，可放照片、連結、檔案） */
+/* 帳密本 v5 — 新增救援碼（忘記主密碼可重設）；固定深色版；記事分頁 */
 :root{color-scheme:dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#15171c,#eef0f3);--mut:light-dark(#5d6470,#9aa1ad);--card:light-dark(#f3f4f6,#1a1d23);--line:light-dark(#e2e4e8,#2a2e36);--acc:#ff5a1f;--accd:light-dark(#d9430c,#ff7a45);--bad:light-dark(#c62828,#ff6b6b)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
@@ -76,6 +76,8 @@ details.more{margin:4px 0 12px}details.more summary{cursor:pointer;color:var(--m
 .frow .val{flex:1;overflow-wrap:anywhere;font-size:14px}
 .frow a,.frow button{min-height:40px;padding:0 12px;font-size:14px;display:inline-flex;align-items:center;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none}
 .acts2{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.acts2 button{min-height:40px;font-size:14px}
+.rcode{font:700 22px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-align:center;padding:14px;border-radius:12px;background:var(--card);border:2px dashed var(--acc);overflow-wrap:anywhere;user-select:all}
+.rbanner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:12px auto 0;max-width:980px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--acc);color:var(--accd);font-size:14px;width:calc(100% - 2*max(4vw,16px))}
 .hint{color:var(--mut);font-size:13px;margin:0 0 8px}
 .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:6px 0 4px}
 .th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--mut)}
@@ -129,19 +131,36 @@ details.more{margin:4px 0 12px}details.more summary{cursor:pointer;color:var(--m
 <p class="err" id="lk-err"></p>
 <button class="pri">解鎖</button>
 </form>
+<button class="link" type="button" id="b-forgot">忘記主密碼？用救援碼</button><br>
 <button class="link" type="button" id="b-reconn">更換 GAS 網址</button>
+</div></section>
+
+<!-- 3b. 用救援碼重設主密碼 -->
+<section id="v-rec" class="gate" hidden><div class="gate-in">
+<svg aria-hidden="true"><use href="#lockpic"/></svg>
+<h1>用救援碼重設</h1>
+<p>輸入你抄下來的救援碼，再設定一組新的主密碼。資料都會保留。</p>
+<form id="f-rec" autocomplete="off">
+<label>救援碼（有沒有 - 都可以）<input id="rc-code" class="mono" autocapitalize="characters" spellcheck="false" required></label>
+<label>新主密碼（至少 8 個字）<input id="rc-pw" type="password" autocomplete="new-password" required></label>
+<label>再輸入一次<input id="rc-pw2" type="password" autocomplete="new-password" required></label>
+<p class="err" id="rc-err"></p>
+<button class="pri">重設並解鎖</button>
+</form>
+<button class="link" type="button" id="b-recback">回上一頁</button>
 </div></section>
 
 <!-- 4. 主畫面 -->
 <section id="v-main" hidden>
 <header class="bar"><div><h1>帳密本</h1><small id="count"></small></div>
 <div class="acts"><button class="pri" id="b-add">＋ 新增</button><button id="b-set">設定</button><button id="b-lock">鎖定</button></div></header>
+<div id="rbanner" class="rbanner" hidden><span>還沒設定救援碼：忘記主密碼就救不回來</span><button type="button" class="pri" id="b-rnow">現在設定</button></div>
 <nav class="tabs"><button type="button" class="tab on" data-tab="pw">帳密</button><button type="button" class="tab" data-tab="note">記事</button></nav>
 <div class="tools"><input id="q" type="search" placeholder="搜尋名稱、帳號、網址、備註…" aria-label="搜尋">
 <div id="pwtools"><div class="chips"><button id="sort" class="chip" type="button">排序：最近更改</button></div>
 <div id="cats" class="chips"></div></div></div>
 <div id="list" class="list"></div>
-<footer>帳密本 v4 · 閒置 5 分鐘自動上鎖</footer>
+<footer>帳密本 v5 · 閒置 5 分鐘自動上鎖</footer>
 </section>
 
 <!-- 編輯 -->
@@ -192,6 +211,14 @@ details.more{margin:4px 0 12px}details.more summary{cursor:pointer;color:var(--m
 <p class="err" id="cg-err"></p>
 <div class="btns"><button class="pri">更換</button></div>
 </form>
+<h4>救援碼</h4>
+<p class="hint" id="rs-status"></p>
+<div id="rs-box" hidden>
+<p class="warn" style="margin:0 0 8px;font-size:14px">請現在就抄在紙上收好，這個畫面關掉後不會再顯示。</p>
+<div class="rcode" id="rs-code"></div>
+<div class="btns"><button type="button" id="rs-copy">複製救援碼</button></div>
+</div>
+<div class="btns"><button type="button" id="rs-make">產生新救援碼</button></div>
 <h4>資料存在哪</h4>
 <p class="hint">加密後的資料在你的「帳密本」試算表，照片在雲端硬碟「帳密本照片」資料夾。兩者都只有亂碼，要用主密碼才能在這頁打開。</p>
 <h4>這台裝置</h4>
@@ -221,7 +248,7 @@ const shown=new Set(),photoURL=new Map(),fileURL=new Map();
 /* ---------- 共用 ---------- */
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
 function busy(m){if(m){$('#busy-t').textContent=m;$('#busy').hidden=false}else $('#busy').hidden=true}
-function show(v){for(const id of['conn','setup','lock','main'])$('#v-'+id).hidden=id!==v}
+function show(v){for(const id of['conn','setup','lock','rec','main'])$('#v-'+id).hidden=id!==v}
 function fmt(ms){if(!ms)return '—';const d=new Date(ms),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
 async function api(a,body={},url=API,ms=30000){
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms);
@@ -232,7 +259,7 @@ async function api(a,body={},url=API,ms=30000){
   if(!j.ok){const e=new Error(j.err||'error');e.code=j.err;throw e}
   return j;
 }
-const errMsg=e=>e&&e.code==='auth'?'主密碼錯誤（錯太多次會暫停 10 分鐘）':e&&e.net?e.message:'發生錯誤：'+(e&&e.message||e);
+const errMsg=e=>e&&e.code==='rauth'?'救援碼錯誤（錯太多次會暫停 10 分鐘）':e&&e.code==='auth'?'主密碼錯誤（錯太多次會暫停 10 分鐘）':e&&e.net?e.message:'發生錯誤：'+(e&&e.message||e);
 
 /* ---------- 加密 ---------- */
 async function deriveAll(pw,saltB64,it){
@@ -278,13 +305,13 @@ $('#f-setup').addEventListener('submit',async e=>{
   }catch(x){busy();$('#su-err').textContent=x.code==='exists'?'已經建立過了，請重新整理後解鎖':errMsg(x)}
 });
 
-$('#f-lock').addEventListener('submit',async e=>{
-  e.preventDefault();
+$('#f-lock').addEventListener('submit',e=>{e.preventDefault();doUnlock($('#lk-pw').value)});
+async function doUnlock(pw){
   try{
     busy('連線中…（1/5）');
     meta=await api('meta');
     busy('核對主密碼…（2/5）');
-    const d=await deriveAll($('#lk-pw').value,meta.salt,meta.iter);
+    const d=await deriveAll(pw,meta.salt,meta.iter);
     auth=d.auth;
     busy('讀取帳密…（3/5）');
     const res=await api('list');
@@ -295,11 +322,55 @@ $('#f-lock').addEventListener('submit',async e=>{
     busy('讀取記事…（5/5）');
     try{notes=(await api('noteList')).rows}catch(x){notes=[];if(x.code)setTimeout(()=>toast('記事讀不到：後端請更新到 v3'),400)}
     $('#lk-pw').value='';$('#lk-err').textContent='';busy();openMain();
-  }catch(x){auth=null;busy();$('#lk-err').textContent=errMsg(x)}
+  }catch(x){auth=null;busy();show('lock');$('#lk-err').textContent=errMsg(x)}
+}
+
+/* ---------- 救援碼 ---------- */
+const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function makeCode(){const cs='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const r=crypto.getRandomValues(new Uint32Array(24));const s=Array.from(r,x=>cs[x%32]).join('');return s.match(/.{4}/g).join('-')}
+$('#b-forgot').onclick=()=>{for(const id of['rc-code','rc-pw','rc-pw2'])$('#'+id).value='';$('#rc-err').textContent='';show('rec')};
+$('#b-recback').onclick=()=>show('lock');
+$('#f-rec').addEventListener('submit',async e=>{
+  e.preventDefault();const code=normCode($('#rc-code').value),a=$('#rc-pw').value,b=$('#rc-pw2').value;
+  if(code.length!==24){$('#rc-err').textContent='救援碼應該是 24 個英文數字';return}
+  if(a.length<8){$('#rc-err').textContent='新主密碼至少 8 個字';return}
+  if(a!==b){$('#rc-err').textContent='兩次輸入不一樣';return}
+  busy('核對救援碼…');
+  try{
+    const rm=await api('rmeta');
+    if(!rm.exists){busy();$('#rc-err').textContent='這個帳密本還沒設定過救援碼';return}
+    const r=await deriveAll(code,rm.salt,rm.iter);
+    const g=await api('rget',{rauth:r.auth});
+    const raw=await open(r.kek,g.wrap);
+    busy('設定新主密碼…');
+    const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
+    const d=await deriveAll(a,salt,ITER);
+    await api('rreset',{rauth:r.auth,salt,iter:ITER,wrap:await seal(d.kek,raw),newAuth:d.auth});
+    for(const id of['rc-code','rc-pw','rc-pw2'])$('#'+id).value='';
+    busy();toast('主密碼已重設');await doUnlock(a);
+  }catch(x){busy();$('#rc-err').textContent=errMsg(x)}
 });
+function rStatus(){
+  const has=meta&&meta.hasRecovery;
+  $('#rs-status').textContent=has?'已設定。重新產生的話，舊的救援碼會失效。':'還沒設定。建議現在產生一組抄在紙上，忘記主密碼時用它重設。';
+  $('#rs-make').textContent=has?'重新產生救援碼':'產生救援碼';
+  $('#rbanner').hidden=!!has;
+}
+$('#rs-make').onclick=async()=>{
+  busy('產生中…');
+  try{
+    const code=makeCode(),rsalt=b64(crypto.getRandomValues(new Uint8Array(16)));
+    const r=await deriveAll(normCode(code),rsalt,ITER);
+    await api('rset',{rsalt,riter:ITER,rwrap:await seal(r.kek,dekRaw),rauth:r.auth});
+    meta.hasRecovery=true;rStatus();
+    $('#rs-code').textContent=code;$('#rs-box').hidden=false;busy();
+  }catch(x){busy();toast(errMsg(x))}
+};
+$('#rs-copy').onclick=()=>copy($('#rs-code').textContent,'救援碼已複製，記得抄在紙上');
+$('#b-rnow').onclick=()=>$('#b-set').click();
 
 /* ---------- 主畫面 ---------- */
-function openMain(){show('main');render();resetIdle()}
+function openMain(){show('main');rStatus();render();resetIdle()}
 function render(){
   for(const b of document.querySelectorAll('.tab'))b.classList.toggle('on',b.dataset.tab===tab);
   $('#pwtools').hidden=tab!=='pw';
@@ -352,8 +423,8 @@ $('#list').onclick=e=>{
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b||b.dataset.tab===tab)return;tab=b.dataset.tab;q='';$('#q').value='';render();window.scrollTo(0,0)};
 $('#b-add').onclick=()=>tab==='note'?openNote(null):openEdit(null);
 $('#b-lock').onclick=lock;
-$('#b-set').onclick=()=>{for(const id of['cg-old','cg-new','cg-new2'])$('#'+id).value='';$('#cg-err').textContent='';$('#dset').hidden=false};
-$('#set-close').onclick=()=>$('#dset').hidden=true;
+$('#b-set').onclick=()=>{for(const id of['cg-old','cg-new','cg-new2'])$('#'+id).value='';$('#cg-err').textContent='';$('#rs-box').hidden=true;$('#rs-code').textContent='';rStatus();$('#dset').hidden=false};
+$('#set-close').onclick=()=>{$('#dset').hidden=true;$('#rs-box').hidden=true;$('#rs-code').textContent=''};
 
 /* ---------- 照片 ---------- */
 async function photoSrc(id){
@@ -451,7 +522,7 @@ $('#f-chg').addEventListener('submit',async e=>{
     const d=await deriveAll(a,salt,ITER);
     const wrap=await seal(d.kek,dekRaw);
     await api('rekey',{salt,iter:ITER,wrap,newAuth:d.auth});
-    auth=d.auth;meta={exists:true,salt,iter:ITER};
+    auth=d.auth;meta={...meta,exists:true,salt,iter:ITER};
     busy();$('#dset').hidden=true;toast('主密碼已更換');
   }catch(x){busy();$('#cg-err').textContent=errMsg(x)}
 });
@@ -574,6 +645,7 @@ function lock(){
   dek=null;dekRaw=null;auth=null;entries=[];shown.clear();editing=null;edPhotos=[];edAdded=[];clearTimeout(idleT);
   for(const u of photoURL.values())URL.revokeObjectURL(u);photoURL.clear();
   for(const u of fileURL.values())URL.revokeObjectURL(u);fileURL.clear();
+  $('#rs-box').hidden=true;$('#rs-code').textContent='';
   notes=[];ntEditing=null;ntFiles=[];ntAdded=[];$('#ndlg').hidden=true;
   $('#dlg').hidden=true;$('#dset').hidden=true;$('#viewer').hidden=true;$('#vw-body').innerHTML='';
   $('#list').innerHTML='';$('#q').value='';q='';
