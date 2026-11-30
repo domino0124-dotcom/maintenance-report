@@ -2,10 +2,10 @@
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>帳密本 v1</title>
+<title>帳密本 v2</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* 帳密本 v1 — GitHub Pages + GAS 版 */
+/* 帳密本 v2 — GitHub Pages + GAS 版（加連線逾時、解鎖進度） */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#15171c,#eef0f3);--mut:light-dark(#5d6470,#9aa1ad);--card:light-dark(#f3f4f6,#1a1d23);--line:light-dark(#e2e4e8,#2a2e36);--acc:#ff5a1f;--accd:light-dark(#d9430c,#ff7a45);--bad:light-dark(#c62828,#ff6b6b)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
@@ -126,7 +126,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:8px 16px 40px}
 <div class="chips"><button id="sort" class="chip" type="button">排序：最近更改</button></div>
 <div id="cats" class="chips"></div></div>
 <div id="list" class="list"></div>
-<footer>帳密本 v1 · 閒置 5 分鐘自動上鎖</footer>
+<footer>帳密本 v2 · 閒置 5 分鐘自動上鎖</footer>
 </section>
 
 <!-- 編輯 -->
@@ -188,13 +188,16 @@ function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeou
 function busy(m){if(m){$('#busy-t').textContent=m;$('#busy').hidden=false}else $('#busy').hidden=true}
 function show(v){for(const id of['conn','setup','lock','main'])$('#v-'+id).hidden=id!==v}
 function fmt(ms){if(!ms)return '—';const d=new Date(ms),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
-async function api(a,body={},url=API){
-  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a,auth,...body})});
-  const j=await r.json();
+async function api(a,body={},url=API,ms=30000){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms);
+  let j;
+  try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a,auth,...body}),signal:ctl.signal});j=await r.json()}
+  catch(x){const e=new Error(x&&x.name==='AbortError'?'等太久沒回應，請檢查網路後再試':'連不上伺服器，請檢查網路');e.net=true;throw e}
+  finally{clearTimeout(tm)}
   if(!j.ok){const e=new Error(j.err||'error');e.code=j.err;throw e}
   return j;
 }
-const errMsg=e=>e&&e.code==='auth'?'主密碼錯誤（錯太多次會暫停 10 分鐘）':'連線失敗：'+(e&&e.message||e);
+const errMsg=e=>e&&e.code==='auth'?'主密碼錯誤（錯太多次會暫停 10 分鐘）':e&&e.net?e.message:'發生錯誤：'+(e&&e.message||e);
 
 /* ---------- 加密 ---------- */
 async function deriveAll(pw,saltB64,it){
@@ -241,11 +244,16 @@ $('#f-setup').addEventListener('submit',async e=>{
 });
 
 $('#f-lock').addEventListener('submit',async e=>{
-  e.preventDefault();busy('解鎖中…');
+  e.preventDefault();
   try{
+    busy('連線中…（1/4）');
     meta=await api('meta');
+    busy('核對主密碼…（2/4）');
     const d=await deriveAll($('#lk-pw').value,meta.salt,meta.iter);
-    auth=d.auth;const res=await api('list');
+    auth=d.auth;
+    busy('讀取資料…（3/4）');
+    const res=await api('list');
+    busy('解開資料…（4/4）');
     await useDek(await open(d.kek,res.wrap));
     entries=[];
     for(const r of res.rows){try{const o=JSON.parse(dec.decode(await open(dek,r.ct)));entries.push({...o,id:r.id,c:r.c,t:r.t,photos:o.photos||[]})}catch(x){}}
