@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>輪胎報價｜韋德機車精品</title>
+<!-- tire.html v3 -->
+<style>
+  :root{
+    --green:#06c755; --green-d:#05a647; --ink:#1f2328; --sub:#6b7280;
+    --line:#e5e7eb; --bg:#f4f5f7; --card:#fff; --tag:#fff4e5; --tag-ink:#b45309;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    background:var(--bg);color:var(--ink);padding-bottom:96px;-webkit-tap-highlight-color:transparent}
+  header{background:var(--ink);color:#fff;padding:18px 16px 14px}
+  header h1{font-size:20px;font-weight:700}
+  header p{font-size:13px;color:#cbd5e1;margin-top:4px}
+  .wrap{max-width:560px;margin:0 auto;padding:12px}
+
+  .search{position:relative;margin-bottom:12px}
+  .search input{width:100%;font-size:16px;padding:12px 14px 12px 40px;border:1px solid var(--line);
+    border-radius:12px;background:#fff;outline:none}
+  .search input:focus{border-color:var(--green)}
+  .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--sub)}
+
+  .label{font-size:13px;color:var(--sub);margin:4px 2px 8px;font-weight:600}
+  .sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+  .size{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px 4px;
+    font-size:17px;font-weight:700;text-align:center;cursor:pointer}
+  .size small{display:block;font-size:11px;font-weight:400;color:var(--sub);margin-top:2px}
+  .size.on{border-color:var(--green);background:var(--green);color:#fff}
+  .size.on small{color:#e7fbe9}
+
+  .specs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+  .spec{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;
+    font-size:15px;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}
+  .spec.on{border-color:var(--ink);background:var(--ink);color:#fff}
+
+  .help{font-size:13px;color:var(--sub);background:#fff;border:1px dashed var(--line);
+    border-radius:12px;padding:10px 12px;margin:10px 0 14px;line-height:1.6}
+  .help b{color:var(--ink)}
+
+  .group{background:var(--card);border-radius:14px;margin-bottom:12px;overflow:hidden;
+    box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  .ghead{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;
+    border-bottom:1px solid var(--line)}
+  .ghead h2{font-size:18px;font-variant-numeric:tabular-nums}
+  .ghead span{font-size:12px;color:var(--sub)}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;
+    border-bottom:1px solid #f1f2f4}
+  .row:last-child{border-bottom:none}
+  .brand{font-size:16px;font-weight:600}
+  .spec-name{font-variant-numeric:tabular-nums}
+  .note{font-size:12px;color:var(--sub);margin-left:6px;font-weight:400}
+  .best{font-size:11px;background:var(--tag);color:var(--tag-ink);border-radius:6px;
+    padding:2px 6px;margin-left:6px;font-weight:700;vertical-align:2px}
+  .price{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .price small{font-size:12px;color:var(--sub);font-weight:400;margin-right:2px}
+
+  .empty{text-align:center;color:var(--sub);padding:30px 10px;font-size:15px}
+  .disc{font-size:12px;color:var(--sub);text-align:center;line-height:1.7;margin:16px 6px}
+
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center}
+  .bar a{flex:1;max-width:270px;text-align:center;text-decoration:none;font-size:16px;font-weight:700;
+    padding:13px 8px;border-radius:12px}
+  .bar .book{background:var(--green);color:#fff}
+  .bar .ask{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+  .ver{font-size:11px;color:#c0c4cc;text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛞 輪胎報價</h1>
+  <p>韋德機車精品・新莊頭前庄</p>
+</header>
+
+<div class="wrap">
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="搜尋品牌或規格，例如 S98、110/70-12" autocomplete="off">
+  </div>
+
+  <div class="label">① 選輪胎吋數</div>
+  <div class="sizes" id="sizes"></div>
+
+  <div class="label" id="specLabel">② 選品牌（可不選，直接往下看）</div>
+  <div class="specs" id="specs"></div>
+
+  <div class="help">
+    不知道規格？看輪胎<b>側邊</b>印的數字，例如 <b>110/70-12</b>，最後的 <b>12</b> 就是吋數。<br>
+    前輪、後輪的規格常常不一樣，要分開查。
+  </div>
+
+  <div id="list"></div>
+
+  <div class="disc">
+    以上為單條輪胎售價，本店有權隨時變更價格，<br>一切以現場報價為主。
+  </div>
+  <div class="ver">v3</div>
+</div>
+
+<div class="bar">
+  <a class="ask" href="https://line.me/R/ti/p/@wademoto">LINE 詢問</a>
+  <a class="book" href="https://liff.line.me/2010744078-CKxuCGOl">預約換胎</a>
+</div>
+
+<script>
+/* ============================================================
+   【價格資料】改價格只要改這裡
+   每行格式：品牌, 規格, 售價, 備註(可不填)
+   吋數會自動從規格最後的數字判斷（-10 / -12 / -13 / -14 / -15）
+   ============================================================ */
+const PRICE_MONTH = {   // 各吋數的報價月份（顯示在頁面上）
+  10: '115年11月', 12: '115年11月', 13: '115年11月', 14: '115年11月', 15: '115年11月'
+};
+
+const DATA = `
+# ---------- 10吋 ----------
+TT93, 100/90-10, 1600
+TT93, 3.50-10, 1500
+TT93, 90/90-10, 1500
+S98 彎道版, 100/90-10, 1750
+S98 彎道版, 90/90-10, 1700
+S98 SPORT, 100/90-10, 1500
+S98 SPORT, 90/90-10, 1600
+鯊魚王6, 100/90-10, 1250
+鯊魚王6, 90/90-10, 1200
+K702, 90/90-10, 1250
+紅惡魔, 100/90-10, 1350
+天使胎, 100/90-10, 1350
+麒麟王, 100/90-10, 850
+
+# ---------- 12吋 ----------
+TT93, 110/70-12, 1800
+TT93, 120/70-12, 1900
+TT93, 130/70-12, 2000
+TT93, 100/90-12, 2100
+TT93, 120/80-12, 2300
+聰明胎2, 120/70-12, 1750
+聰明胎2, 130/70-12, 1850
+S98 彎道版, 110/70-12, 2200
+S98 彎道版, 120/70-12, 2250
+S98 彎道版, 130/70-12, 2300
+S98 彎道版, 100/90-12, 2400
+S98 彎道版, 120/80-12, 2500, plus
+S98 彎道版, 120/80-12, 2500, s
+S98 SPORT, 110/70-12, 1900
+S98 SPORT, 120/70-12, 1950
+S98 SPORT, 130/70-12, 2000
+XR-1, 110/70-12, 2050
+XR-1, 120/70-12, 2150
+XR-1, 130/70-12, 2250
+XR-1, 100/90-12, 2250
+XR-1, 120/80-12, 2350, plus
+XR-1, 120/80-12, 2350, s
+小馬胎, 110/70-12, 2200
+小馬胎, 120/70-12, 2300
+小馬胎, 130/70-12, 2400
+紅惡魔, 110/70-12, 1950
+紅惡魔, 120/70-12, 2050
+紅惡魔, 130/70-12, 2150
+天使胎, 110/70-12, 1850
+天使胎, 120/70-12, 1950
+天使胎, 130/70-12, 2050
+小閃電, 100/90-12, 2050
+小閃電, 120/80-12, 2250
+BT601, 100/90-12, 2800
+K702, 110/70-12, 1500
+K702, 120/70-12, 1550
+K702, 130/70-12, 1600
+K702, 100/90-12, 1500
+K702, 120/80-12, 1650
+鯊魚王6, 110/70-12, 1500
+鯊魚王6, 120/70-12, 1550
+鯊魚王6, 130/70-12, 1600
+GP901 V2, 100/90-12, 2300
+GP901 V2, 120/80-12, 2450, plus
+GP901 V2, 120/80-12, 2500, s
+GP901 綠標, 110/70-12, 1900
+GP901 綠標, 120/70-12, 2000
+GP901 綠標, 130/70-12, 2100
+TK98 (GT-588), 100/90-12, 2300
+TK98 (GT-588), 120/80-12, 2400
+
+# ---------- 13吋 ----------
+TT93, 120/70-13, 2100
+TT93, 130/70-13, 2200
+聰明胎2, 120/70-13, 2100
+聰明胎2, 130/70-13, 2200
+S98 SPORT, 120/70-13, 2300
+S98 SPORT, 130/70-13, 2400
+XR-1, 120/70-13, 2400
+XR-1, 130/70-13, 2500
+GP901 V2 紅標, 110/70-13, 2600
+GP901 V2 紅標, 120/70-13, 2700
+GP901 V2 紅標, 130/70-13, 2800
+GP901 V2 紅標, 140/70-13, 3100
+GP901 V3 紅標, 120/70-13, 2700
+GP901 V3 紅標, 130/70-13, 2800
+GP901 P6208 綠標, 120/70-13, 2200
+GP901 P6208 綠標, 130/70-13, 2300
+紅惡魔, 110/70-13, 2800
+紅惡魔, 120/70-13, 2450
+紅惡魔, 130/70-13, 2550
+天使胎, 120/70-13, 2200
+天使胎, 130/70-13, 2300
+小馬胎, 120/70-13, 2700
+小馬胎, 130/70-13, 2700
+K711, 120/70-13, 1700
+K703, 120/70-13, 1700
+赫璐 RS3, 120/70-13, 2800, 全熱熔
+赫璐 RS3, 130/70-13, 2900, 全熱熔
+赫璐 S11, 110/70-13, 2100, 半熱熔
+赫璐 S11, 120/70-13, 2200, 半熱熔
+赫璐 S11, 130/70-13, 2300, 半熱熔
+
+# ---------- 14・15吋 ----------
+紅惡魔, 120/70-15, 3350
+紅惡魔, 150/70-14, 3750
+赫璐 RS3, 120/70-15, 3200, 全熱熔
+赫璐 RS3, 140/70-15, 3400, 全熱熔
+赫璐 S11, 120/70-15, 2800, 半熱熔
+赫璐 S11, 140/70-15, 3000, 半熱熔
+`;
+/* ==================== 以下不用改 ==================== */
+
+const ITEMS = DATA.split('\n').map(l => l.trim())
+  .filter(l => l && !l.startsWith('#'))
+  .map(l => {
+    const [b, s, p, n] = l.split(',').map(x => (x || '').trim());
+    const inch = parseInt((s.match(/(\d+)\s*$/) || [])[1], 10);
+    return { brand: b, spec: s, price: +p, note: n || '', inch };
+  });
+
+const SIZES = [
+  { key: '10', label: '10吋', inches: [10] },
+  { key: '12', label: '12吋', inches: [12] },
+  { key: '13', label: '13吋', inches: [13] },
+  { key: '1415', label: '14・15吋', inches: [14, 15] },
+];
+
+let state = { size: '12', spec: null, q: '' };
+
+const $ = id => document.getElementById(id);
+const norm = s => s.toLowerCase().replace(/[^0-9a-z一-鿿]/g, '');
+const fmt = n => n.toLocaleString('en-US');
+
+function specSort(a, b) {
+  const pa = a.match(/\d+/g).map(Number), pb = b.match(/\d+/g).map(Number);
+  const ia = pa[pa.length - 1], ib = pb[pb.length - 1];
+  if (ia !== ib) return ia - ib;
+  return pa[0] - pb[0] || (pa[1] || 0) - (pb[1] || 0);
+}
+
+function renderSizes() {
+  $('sizes').innerHTML = SIZES.map(s => {
+    const cnt = new Set(ITEMS.filter(i => s.inches.includes(i.inch)).map(i => i.spec)).size;
+    return `<div class="size ${state.size === s.key ? 'on' : ''}" data-k="${s.key}">${s.label}<small>${cnt} 種規格</small></div>`;
+  }).join('');
+  $('sizes').querySelectorAll('.size').forEach(el => el.onclick = () => {
+    state.size = state.size === el.dataset.k ? null : el.dataset.k;
+    state.spec = null; state.q = ''; $('q').value = '';
+    render();
+  });
+}
+
+function renderSpecs() {
+  const box = $('specs'), lab = $('specLabel');
+  if (!state.size) { box.innerHTML = ''; lab.style.display = 'none'; return; }
+  lab.style.display = '';
+  const inches = SIZES.find(s => s.key === state.size).inches;
+  const brands = [...new Set(ITEMS.filter(i => inches.includes(i.inch)).map(i => i.brand))];
+  box.innerHTML = `<div class="spec ${!state.spec ? 'on' : ''}" data-s="">全部</div>` +
+    brands.map(b => `<div class="spec ${state.spec === b ? 'on' : ''}" data-s="${b}">${b}</div>`).join('');
+  box.querySelectorAll('.spec').forEach(el => el.onclick = () => {
+    state.spec = el.dataset.s || null;
+    render();
+    if (state.spec) $('list').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+function sizeLabel(inch) {
+  const s = SIZES.find(s => s.inches.includes(inch));
+  return s ? s.label : inch + '吋';
+}
+
+function renderList() {
+  let items = ITEMS;
+  const searching = !!state.q;
+  if (searching) {
+    const q = norm(state.q);
+    items = items.filter(i => norm(i.spec).includes(q) || norm(i.brand + i.note).includes(q));
+  } else if (state.size) {
+    const inches = SIZES.find(s => s.key === state.size).inches;
+    items = items.filter(i => inches.includes(i.inch));
+    if (state.spec) items = items.filter(i => i.brand === state.spec);
+  } else {
+    $('list').innerHTML = `<div class="empty">👆 先選輪胎吋數，或直接在上面輸入規格</div>`;
+    return;
+  }
+  if (!items.length) {
+    $('list').innerHTML = `<div class="empty">查不到這個規格，<br>請直接 LINE 詢問我們 🙏</div>`;
+    return;
+  }
+  // 依「品牌」分組（搜尋時再加上吋數，避免不同吋數混在一起）
+  const groups = [], map = {};
+  items.forEach(i => {
+    const key = i.brand + '|' + sizeLabel(i.inch);
+    if (!map[key]) { map[key] = { brand: i.brand, size: sizeLabel(i.inch), inch: i.inch, rows: [] }; groups.push(map[key]); }
+    map[key].rows.push(i);
+  });
+  $('list').innerHTML = groups.map(g => {
+    const month = PRICE_MONTH[g.inch] || '';
+    const rows = g.rows.slice().sort((a, b) => specSort(a.spec, b.spec));
+    return `<div class="group">
+      <div class="ghead"><h2>${g.brand}</h2><span>${searching ? g.size + '・' : ''}${rows.length} 種規格・${month}</span></div>
+      ${rows.map(r => `<div class="row">
+        <div class="brand spec-name">${r.spec}${r.note ? `<span class="note">${r.note}</span>` : ''}</div>
+        <div class="price"><small>NT$</small>${fmt(r.price)}</div>
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+function render() { renderSizes(); renderSpecs(); renderList(); }
+
+$('q').addEventListener('input', e => {
+  state.q = e.target.value.trim();
+  if (state.q) { state.size = null; state.spec = null; }
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
