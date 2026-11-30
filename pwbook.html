@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>帳密本 v1</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 帳密本 v1 — GitHub Pages + GAS 版 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1115);--ink:light-dark(#15171c,#eef0f3);--mut:light-dark(#5d6470,#9aa1ad);--card:light-dark(#f3f4f6,#1a1d23);--line:light-dark(#e2e4e8,#2a2e36);--acc:#ff5a1f;--accd:light-dark(#d9430c,#ff7a45);--bad:light-dark(#c62828,#ff6b6b)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;white-space:nowrap}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.ghost{background:transparent}
+.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+input,textarea{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+textarea{min-height:80px;resize:vertical}
+label{display:block;margin:0 0 12px;font-weight:500;font-size:15px}label input,label textarea{margin-top:4px;font-weight:400}
+.gate{min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:linear-gradient(180deg,var(--bg) 0%,var(--card) 100%)}
+.gate-in{width:min(420px,100%);text-align:center}
+.gate-in form{text-align:left;margin-top:20px}
+.gate svg{width:132px;height:150px;display:block;margin:0 auto 8px;color:var(--ink)}
+.gate .pri{width:100%}
+h1{font-size:34px;line-height:1.05;margin:8px 0;text-wrap:balance}
+.gate p{color:var(--mut);margin:6px 0}
+.warn{color:var(--accd)!important;font-weight:500}
+.err{color:var(--bad);min-height:1.4em;margin:0 0 8px;font-size:14px}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;font-size:14px;margin-top:10px}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px max(4vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.bar h1{font-size:24px;margin:0;display:inline}
+.bar small{color:var(--mut);font-size:13px;margin-left:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.tools{padding:14px max(4vw,16px) 6px;max-width:980px;margin:0 auto}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px}
+.chip{min-height:36px;border-radius:99px;font-size:14px;flex:none}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{display:grid;gap:12px;padding:8px max(4vw,16px) 24px;max-width:980px;margin:0 auto}
+@media(min-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.card{background:var(--card);border-radius:14px;padding:14px 14px 10px;border:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.top h3{margin:0;font-size:19px;flex:1;overflow-wrap:anywhere}
+.tag{font-size:13px;padding:2px 10px;border-radius:99px;background:var(--bg);color:var(--mut);border:1px solid var(--line);white-space:nowrap}
+.row{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.row .lb{width:2.6em;flex:none;color:var(--mut);font-size:13px}
+.row .val{flex:1;overflow-wrap:anywhere;font-size:15px}
+.row a.val{color:var(--accd)}
+.row button{min-height:40px;padding:0 12px;font-size:14px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em}
+.note{margin:6px 0 2px;color:var(--mut);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.when{margin:6px 0 0;color:var(--mut);font-size:13px}
+.empty{text-align:center;color:var(--mut);padding:40px 0;grid-column:1/-1}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:8px 16px 40px}
+.ov{position:fixed;inset:0;z-index:20;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:min(560px,100%);max-height:92svh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{margin:0 0 12px;font-size:22px}
+.sheet h4{margin:18px 0 8px;font-size:16px}
+.pwline{display:flex;gap:8px;align-items:flex-end}.pwline label{flex:1;margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
+.btns .sp{margin-right:auto}
+.delc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:10px;border-radius:10px;background:var(--card)}
+.hint{color:var(--mut);font-size:13px;margin:0 0 8px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:6px 0 4px}
+.th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--mut)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th .x{position:absolute;top:4px;right:4px;min-height:30px;width:30px;padding:0;border-radius:99px;background:rgb(0 0 0/.6);color:#fff;border:0;font-size:16px;line-height:1}
+.addph{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:10px;border:1px dashed var(--line);cursor:pointer;font-weight:500}
+.addph input{display:none}
+.viewer{position:fixed;inset:0;z-index:25;background:#000;overflow:auto;padding:56px 0 24px}
+.viewer img{display:block;width:100%;max-width:1000px;margin:0 auto 12px}
+.viewer .msg{color:#ccc;text-align:center;padding:40px 16px}
+.viewer .close{position:fixed;top:10px;right:10px;z-index:26;background:#fff;color:#000;font-weight:700}
+.busy{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.35);display:grid;place-items:center}
+.busy div{background:var(--bg);padding:16px 24px;border-radius:14px;font-weight:500}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:15px;box-shadow:0 6px 24px rgb(0 0 0/.25);max-width:90vw;text-align:center}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute"><symbol id="lockpic" viewBox="0 0 132 150"><path d="M34 70V48a32 32 0 0 1 64 0v22" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" opacity=".8"/><rect x="14" y="66" width="104" height="80" rx="16" fill="#ff5a1f"/><rect x="14" y="66" width="104" height="14" rx="7" fill="#fff" opacity=".18"/><circle cx="66" cy="102" r="10" fill="#15171c"/><rect x="62" y="104" width="8" height="22" rx="4" fill="#15171c"/></symbol></svg>
+
+<!-- 1. 連接 GAS（每台裝置第一次） -->
+<section id="v-conn" class="gate" hidden><div class="gate-in">
+<svg aria-hidden="true"><use href="#lockpic"/></svg>
+<h1>連接帳密本</h1>
+<p>這台裝置第一次使用，請貼上帳密本 GAS 的網址（https://script.google.com/…/exec）。只要貼一次，之後會記住。</p>
+<form id="f-conn" autocomplete="off">
+<label>GAS 網址<input id="cn-url" type="url" inputmode="url" required spellcheck="false" autocapitalize="off"></label>
+<p class="err" id="cn-err"></p>
+<button class="pri">連接</button>
+</form></div></section>
+
+<!-- 2. 第一次建立主密碼 -->
+<section id="v-setup" class="gate" hidden><div class="gate-in">
+<svg aria-hidden="true"><use href="#lockpic"/></svg>
+<h1>建立帳密本</h1>
+<p>設定一組「主密碼」。帳號、密碼、照片都會用它加密後才存到試算表和雲端硬碟，打開試算表也只看到亂碼。</p>
+<p class="warn">主密碼忘了就救不回來，請另外抄在紙上收好。</p>
+<form id="f-setup" autocomplete="off">
+<label>主密碼（至少 8 個字）<input id="su-pw" type="password" autocomplete="new-password" required></label>
+<label>再輸入一次<input id="su-pw2" type="password" autocomplete="new-password" required></label>
+<p class="err" id="su-err"></p>
+<button class="pri">建立帳密本</button>
+</form></div></section>
+
+<!-- 3. 上鎖畫面 -->
+<section id="v-lock" class="gate" hidden><div class="gate-in">
+<svg aria-hidden="true"><use href="#lockpic"/></svg>
+<h1>帳密本已上鎖</h1>
+<p>輸入主密碼打開</p>
+<form id="f-lock">
+<label>主密碼<input id="lk-pw" type="password" autocomplete="current-password" required></label>
+<p class="err" id="lk-err"></p>
+<button class="pri">解鎖</button>
+</form>
+<button class="link" type="button" id="b-reconn">更換 GAS 網址</button>
+</div></section>
+
+<!-- 4. 主畫面 -->
+<section id="v-main" hidden>
+<header class="bar"><div><h1>帳密本</h1><small id="count"></small></div>
+<div class="acts"><button class="pri" id="b-add">＋ 新增</button><button id="b-set">設定</button><button id="b-lock">鎖定</button></div></header>
+<div class="tools"><input id="q" type="search" placeholder="搜尋名稱、帳號、網址、備註…" aria-label="搜尋">
+<div class="chips"><button id="sort" class="chip" type="button">排序：最近更改</button></div>
+<div id="cats" class="chips"></div></div>
+<div id="list" class="list"></div>
+<footer>帳密本 v1 · 閒置 5 分鐘自動上鎖</footer>
+</section>
+
+<!-- 編輯 -->
+<div id="dlg" class="ov" hidden><form id="f-ed" class="sheet" autocomplete="off">
+<h2 id="ed-title">新增</h2>
+<label>名稱（例：蝦皮 WD、遠信後台）<input id="ed-name" required></label>
+<label>分類（可留空）<input id="ed-cat" list="cats-dl" placeholder="蝦皮、廠商、銀行…"></label>
+<datalist id="cats-dl"></datalist>
+<label>帳號<input id="ed-user" autocapitalize="off" spellcheck="false"></label>
+<div class="pwline"><label>密碼<input id="ed-pass" class="mono" autocapitalize="off" spellcheck="false"></label><button type="button" id="ed-gen">產生</button></div>
+<label style="margin-top:12px">網址<input id="ed-url" inputmode="url" placeholder="https://" autocapitalize="off" spellcheck="false"></label>
+<label>備註<textarea id="ed-note" placeholder="安全問題、綁定手機…"></textarea></label>
+<div style="font-weight:500;font-size:15px">照片</div>
+<div id="ed-thumbs" class="thumbs"></div>
+<label class="addph">＋ 加照片<input id="ed-file" type="file" accept="image/*" multiple></label>
+<p class="hint" id="ed-phmsg"></p>
+<div class="btns"><button type="button" id="ed-del" class="ghost sp">刪除</button><button type="button" id="ed-cancel">取消</button><button class="pri" id="ed-save">儲存</button></div>
+<div id="ed-delc" class="delc" hidden><span>確定刪除這筆（含照片）？</span><button type="button" id="ed-delyes" class="danger">刪除</button><button type="button" id="ed-delno">不要</button></div>
+</form></div>
+
+<!-- 設定 -->
+<div id="dset" class="ov" hidden><div class="sheet">
+<h2>設定</h2>
+<h4>更換主密碼</h4>
+<form id="f-chg" autocomplete="off">
+<label>舊主密碼<input id="cg-old" type="password" required></label>
+<label>新主密碼（至少 8 個字）<input id="cg-new" type="password" autocomplete="new-password" required></label>
+<label>再輸入一次<input id="cg-new2" type="password" autocomplete="new-password" required></label>
+<p class="err" id="cg-err"></p>
+<div class="btns"><button class="pri">更換</button></div>
+</form>
+<h4>資料存在哪</h4>
+<p class="hint">加密後的資料在你的「帳密本」試算表，照片在雲端硬碟「帳密本照片」資料夾。兩者都只有亂碼，要用主密碼才能在這頁打開。</p>
+<h4>這台裝置</h4>
+<p class="hint">GAS 網址只記在這台裝置上。</p>
+<div class="btns"><button type="button" id="set-reconn">更換 GAS 網址</button><button type="button" id="set-close" class="pri">關閉</button></div>
+</div></div>
+
+<div id="viewer" class="viewer" hidden><button type="button" class="close" id="vw-close">關閉</button><div id="vw-body"></div></div>
+<div id="busy" class="busy" hidden><div id="busy-t">處理中…</div></div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const ITER=310000,LS='pb_api',FIELDS=['name','cat','user','pass','url','note'];
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=buf=>{const u=buf instanceof Uint8Array?buf:new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+
+let API='';try{API=localStorage.getItem(LS)||''}catch(e){}
+let meta=null,dek=null,dekRaw=null,auth=null,entries=[],q='',cat='全部',byRecent=true,editing=null,edPhotos=[],edAdded=[],idleT=null,hiddenAt=0,toastT=null;
+const shown=new Set(),photoURL=new Map();
+
+/* ---------- 共用 ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+function busy(m){if(m){$('#busy-t').textContent=m;$('#busy').hidden=false}else $('#busy').hidden=true}
+function show(v){for(const id of['conn','setup','lock','main'])$('#v-'+id).hidden=id!==v}
+function fmt(ms){if(!ms)return '—';const d=new Date(ms),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
+async function api(a,body={},url=API){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a,auth,...body})});
+  const j=await r.json();
+  if(!j.ok){const e=new Error(j.err||'error');e.code=j.err;throw e}
+  return j;
+}
+const errMsg=e=>e&&e.code==='auth'?'主密碼錯誤（錯太多次會暫停 10 分鐘）':'連線失敗：'+(e&&e.message||e);
+
+/* ---------- 加密 ---------- */
+async function deriveAll(pw,saltB64,it){
+  const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:ub(saltB64),iterations:it,hash:'SHA-256'},base,512));
+  const kek=await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);
+  return{kek,auth:b64(bits.slice(32))};
+}
+async function seal(key,bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return b64(o)}
+async function open(key,s){const u=ub(s);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12)))}
+async function useDek(raw){dekRaw=raw;dek=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])}
+
+/* ---------- 啟動 ---------- */
+async function start(){
+  if(!API){show('conn');return}
+  busy('連線中…');
+  try{meta=await api('meta');busy();show(meta.exists?'lock':'setup')}
+  catch(e){busy();show('conn');$('#cn-url').value=API;$('#cn-err').textContent='連不上這個網址，請確認後再試'}
+}
+$('#f-conn').addEventListener('submit',async e=>{
+  e.preventDefault();const u=$('#cn-url').value.trim();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){$('#cn-err').textContent='網址格式不對，應該是 https://script.google.com/macros/s/…/exec';return}
+  $('#cn-err').textContent='測試中…';
+  try{const m=await api('meta',{},u);API=u;meta=m;try{localStorage.setItem(LS,u)}catch(x){}$('#cn-err').textContent='';show(m.exists?'lock':'setup')}
+  catch(x){$('#cn-err').textContent='連不上：請確認 GAS 已部署成「所有人」可存取'}
+});
+function reconn(){lock();$('#cn-url').value=API;$('#cn-err').textContent='';show('conn')}
+$('#b-reconn').onclick=reconn;$('#set-reconn').onclick=reconn;
+
+$('#f-setup').addEventListener('submit',async e=>{
+  e.preventDefault();const a=$('#su-pw').value,b=$('#su-pw2').value;
+  if(a.length<8){$('#su-err').textContent='主密碼至少 8 個字';return}
+  if(a!==b){$('#su-err').textContent='兩次輸入不一樣';return}
+  busy('建立中…');
+  try{
+    const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
+    const d=await deriveAll(a,salt,ITER);
+    const raw=crypto.getRandomValues(new Uint8Array(32));
+    const wrap=await seal(d.kek,raw);
+    auth=null;await api('setup',{salt,iter:ITER,wrap,auth:d.auth});
+    auth=d.auth;meta={exists:true,salt,iter:ITER};await useDek(raw);entries=[];
+    $('#su-pw').value=$('#su-pw2').value='';busy();openMain();toast('帳密本已建立');
+  }catch(x){busy();$('#su-err').textContent=x.code==='exists'?'已經建立過了，請重新整理後解鎖':errMsg(x)}
+});
+
+$('#f-lock').addEventListener('submit',async e=>{
+  e.preventDefault();busy('解鎖中…');
+  try{
+    meta=await api('meta');
+    const d=await deriveAll($('#lk-pw').value,meta.salt,meta.iter);
+    auth=d.auth;const res=await api('list');
+    await useDek(await open(d.kek,res.wrap));
+    entries=[];
+    for(const r of res.rows){try{const o=JSON.parse(dec.decode(await open(dek,r.ct)));entries.push({...o,id:r.id,c:r.c,t:r.t,photos:o.photos||[]})}catch(x){}}
+    $('#lk-pw').value='';$('#lk-err').textContent='';busy();openMain();
+  }catch(x){auth=null;busy();$('#lk-err').textContent=errMsg(x)}
+});
+
+/* ---------- 主畫面 ---------- */
+function openMain(){show('main');render();resetIdle()}
+function render(){
+  const cats=['全部',...[...new Set(entries.map(e=>e.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'))];
+  if(!cats.includes(cat))cat='全部';
+  $('#cats').hidden=cats.length<2;
+  $('#cats').innerHTML=cats.map(c=>`<button class="chip${c===cat?' on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  $('#cats-dl').innerHTML=cats.slice(1).map(c=>`<option value="${esc(c)}">`).join('');
+  $('#sort').textContent=byRecent?'排序：最近更改':'排序：名稱';
+  const t=q.trim().toLowerCase();
+  const list=entries.filter(e=>(cat==='全部'||e.cat===cat)&&(!t||[e.name,e.cat,e.user,e.url,e.note].join(' ').toLowerCase().includes(t)))
+    .sort(byRecent?(a,b)=>(b.t||0)-(a.t||0):(a,b)=>String(a.name).localeCompare(String(b.name),'zh-Hant'));
+  $('#count').textContent=entries.length+' 筆';
+  $('#list').innerHTML=list.length?list.map(card).join(''):`<p class="empty">${entries.length?'找不到符合的項目':'還沒有資料，按「＋ 新增」開始登記'}</p>`;
+}
+function card(e){
+  const vis=shown.has(e.id),url=e.url||'',n=(e.photos||[]).length;
+  return `<article class="card" data-id="${esc(e.id)}">
+<div class="top"><h3>${esc(e.name)}</h3>${e.cat?`<span class="tag">${esc(e.cat)}</span>`:''}<button class="ghost" data-act="edit">編輯</button></div>
+${e.user?`<div class="row"><span class="lb">帳號</span><span class="val">${esc(e.user)}</span><button data-act="cu">複製</button></div>`:''}
+${e.pass?`<div class="row"><span class="lb">密碼</span><span class="val mono">${vis?esc(e.pass):'••••••••'}</span><button data-act="sp">${vis?'隱藏':'顯示'}</button><button data-act="cp">複製</button></div>`:''}
+${url?`<div class="row"><span class="lb">網址</span>${/^https:\/\//i.test(url)?`<a class="val" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`:`<span class="val">${esc(url)}</span>`}</div>`:''}
+${n?`<div class="row"><span class="lb">照片</span><span class="val">${n} 張</span><button data-act="ph">查看</button></div>`:''}
+${e.note?`<p class="note">${esc(e.note)}</p>`:''}
+<p class="when">建立 ${fmt(e.c)}${e.t&&e.t!==e.c?` · 更改 ${fmt(e.t)}`:''}</p>
+</article>`;
+}
+async function copy(t,msg){
+  try{await navigator.clipboard.writeText(t);toast(msg)}
+  catch(e){const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg)}catch(x){toast('無法複製，請手動長按')}ta.remove()}
+}
+function gen(n=16){const cs='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*?';const r=crypto.getRandomValues(new Uint32Array(n));return Array.from(r,x=>cs[x%cs.length]).join('')}
+
+$('#q').addEventListener('input',e=>{q=e.target.value;render()});
+$('#sort').onclick=()=>{byRecent=!byRecent;render()};
+$('#cats').onclick=e=>{const b=e.target.closest('[data-cat]');if(b){cat=b.dataset.cat;render()}};
+$('#list').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const it=entries.find(x=>x.id===b.closest('.card').dataset.id);if(!it)return;
+  const a=b.dataset.act;
+  if(a==='edit')openEdit(it);
+  else if(a==='cu')copy(it.user,'帳號已複製');
+  else if(a==='cp')copy(it.pass,'密碼已複製');
+  else if(a==='sp'){shown.has(it.id)?shown.delete(it.id):shown.add(it.id);render()}
+  else if(a==='ph')viewPhotos(it.photos);
+};
+$('#b-add').onclick=()=>openEdit(null);
+$('#b-lock').onclick=lock;
+$('#b-set').onclick=()=>{for(const id of['cg-old','cg-new','cg-new2'])$('#'+id).value='';$('#cg-err').textContent='';$('#dset').hidden=false};
+$('#set-close').onclick=()=>$('#dset').hidden=true;
+
+/* ---------- 照片 ---------- */
+async function photoSrc(id){
+  if(photoURL.has(id))return photoURL.get(id);
+  const r=await api('photoGet',{id});
+  const u=URL.createObjectURL(new Blob([await open(dek,r.data)],{type:'image/jpeg'}));
+  photoURL.set(id,u);return u;
+}
+function compress(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{const M=1600,s=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('壓縮失敗')),'image/jpeg',.82)};
+    img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('這個格式讀不了'))};
+    img.src=u;
+  });
+}
+async function viewPhotos(ids){
+  const body=$('#vw-body');body.innerHTML='<p class="msg">載入照片中…</p>';$('#viewer').hidden=false;
+  const imgs=[];
+  for(const id of ids){try{const im=new Image();im.alt='照片';im.src=await photoSrc(id);imgs.push(im)}catch(e){const p=document.createElement('p');p.className='msg';p.textContent='有一張照片讀不到';imgs.push(p)}}
+  if($('#viewer').hidden)return;
+  body.innerHTML='';imgs.forEach(x=>body.appendChild(x));
+}
+$('#vw-close').onclick=()=>{$('#viewer').hidden=true;$('#vw-body').innerHTML=''};
+
+/* ---------- 編輯 ---------- */
+function openEdit(it){
+  editing=it||null;edPhotos=it?[...(it.photos||[])]:[];edAdded=[];
+  $('#ed-title').textContent=it?'編輯':'新增';
+  for(const f of FIELDS)$('#ed-'+f).value=it?(it[f]||''):'';
+  $('#ed-del').hidden=!it;$('#ed-delc').hidden=true;$('#ed-phmsg').textContent='';
+  renderThumbs();$('#dlg').hidden=false;
+}
+function renderThumbs(){
+  const box=$('#ed-thumbs');box.innerHTML=edPhotos.map(id=>`<div class="th" data-id="${esc(id)}">載入中<button type="button" class="x" aria-label="移除">×</button></div>`).join('');
+  for(const el of box.querySelectorAll('.th')){const id=el.dataset.id;photoSrc(id).then(u=>{const im=new Image();im.src=u;im.alt='';el.firstChild.replaceWith(im)}).catch(()=>{el.firstChild.textContent='讀不到'})}
+}
+$('#ed-thumbs').onclick=e=>{const x=e.target.closest('.x');if(!x)return;const id=x.closest('.th').dataset.id;edPhotos=edPhotos.filter(p=>p!==id);renderThumbs()};
+$('#ed-file').addEventListener('change',async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  $('#ed-save').disabled=true;let i=0;
+  for(const f of files){
+    i++;$('#ed-phmsg').textContent=`上傳照片 ${i}/${files.length}…`;
+    try{const blob=await compress(f);const bytes=new Uint8Array(await blob.arrayBuffer());const r=await api('photoPut',{data:await seal(dek,bytes)});photoURL.set(r.id,URL.createObjectURL(blob));edPhotos.push(r.id);edAdded.push(r.id);renderThumbs()}
+    catch(x){toast('照片上傳失敗：'+(x.message||x))}
+  }
+  $('#ed-phmsg').textContent='';$('#ed-save').disabled=false;resetIdle();
+});
+$('#ed-gen').onclick=()=>{$('#ed-pass').value=gen()};
+$('#ed-cancel').onclick=()=>{if(edAdded.length)api('photoDel',{ids:edAdded}).catch(()=>{});$('#dlg').hidden=true};
+$('#ed-del').onclick=()=>$('#ed-delc').hidden=false;
+$('#ed-delno').onclick=()=>$('#ed-delc').hidden=true;
+$('#ed-delyes').onclick=async()=>{
+  if(!editing)return;busy('刪除中…');
+  try{await api('del',{id:editing.id,photos:[...new Set([...(editing.photos||[]),...edAdded])]});entries=entries.filter(x=>x!==editing);$('#dlg').hidden=true;render();toast('已刪除')}
+  catch(x){toast(errMsg(x))}busy();
+};
+$('#f-ed').addEventListener('submit',async e=>{
+  e.preventDefault();const o={};
+  for(const f of FIELDS)o[f]=f==='pass'?$('#ed-pass').value:$('#ed-'+f).value.trim();
+  if(!o.name)return;o.photos=[...edPhotos];
+  const id=editing?editing.id:rid();
+  busy('儲存中…');
+  try{
+    const ct=await seal(dek,enc.encode(JSON.stringify(o)));
+    if(ct.length>49000)throw new Error('備註太長，請縮短');
+    const r=await api('put',{id,ct});
+    const removed=editing?(editing.photos||[]).filter(p=>!edPhotos.includes(p)):[];
+    if(removed.length)api('photoDel',{ids:removed}).catch(()=>{});
+    if(editing)Object.assign(editing,o,{c:r.c,t:r.t});else entries.push({...o,id,c:r.c,t:r.t});
+    edAdded=[];$('#dlg').hidden=true;render();toast('已儲存');
+  }catch(x){toast(x.code?errMsg(x):'儲存失敗：'+(x.message||x))}
+  busy();
+});
+
+/* ---------- 更換主密碼 ---------- */
+$('#f-chg').addEventListener('submit',async e=>{
+  e.preventDefault();const o=$('#cg-old').value,a=$('#cg-new').value,b=$('#cg-new2').value;
+  if(a.length<8){$('#cg-err').textContent='新主密碼至少 8 個字';return}
+  if(a!==b){$('#cg-err').textContent='兩次輸入不一樣';return}
+  busy('更換中…');
+  try{
+    const old=await deriveAll(o,meta.salt,meta.iter);
+    if(old.auth!==auth){busy();$('#cg-err').textContent='舊主密碼錯誤';return}
+    const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
+    const d=await deriveAll(a,salt,ITER);
+    const wrap=await seal(d.kek,dekRaw);
+    await api('rekey',{salt,iter:ITER,wrap,newAuth:d.auth});
+    auth=d.auth;meta={exists:true,salt,iter:ITER};
+    busy();$('#dset').hidden=true;toast('主密碼已更換');
+  }catch(x){busy();$('#cg-err').textContent=errMsg(x)}
+});
+
+/* ---------- 上鎖 ---------- */
+function lock(){
+  dek=null;dekRaw=null;auth=null;entries=[];shown.clear();editing=null;edPhotos=[];edAdded=[];clearTimeout(idleT);
+  for(const u of photoURL.values())URL.revokeObjectURL(u);photoURL.clear();
+  $('#dlg').hidden=true;$('#dset').hidden=true;$('#viewer').hidden=true;$('#vw-body').innerHTML='';
+  $('#list').innerHTML='';$('#q').value='';q='';
+  show('lock');
+}
+function resetIdle(){clearTimeout(idleT);idleT=setTimeout(lock,5*60*1000)}
+for(const ev of['pointerdown','keydown'])document.addEventListener(ev,()=>{if(dek)resetIdle()});
+document.addEventListener('visibilitychange',()=>{if(!dek)return;if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>60000)lock()});
+
+start();
+}
+</script>
+</body></html>
