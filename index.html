@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>大保養回報產生器</title>
+<title>大保養回報產生器 v2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -283,12 +283,15 @@
     cursor:pointer;
   }
   .add-btn:hover{background:var(--accent-soft);}
+  .review-toggle{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;margin-bottom:10px;cursor:pointer;}
+  .review-toggle input{width:18px;height:18px;accent-color:var(--accent);}
+  .review-note{font-size:11px;color:var(--sub);margin-top:4px;line-height:1.5;}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="eyebrow">韋德機車精品 · 大保養回報</div>
+    <div class="eyebrow">韋德機車精品 · 大保養回報 · v2</div>
     <h1>回報訊息產生器</h1>
     <div class="desc">點開項目勾選這次實際有做的內容，自動組成訊息＋算好總金額，複製貼到 LINE 傳給客人。</div>
   </header>
@@ -329,6 +332,19 @@
     <h2>其他項目（可新增多筆）</h2>
     <div id="otherItemsList"></div>
     <button class="add-btn" id="addOtherBtn" type="button">＋ 新增項目</button>
+  </div>
+
+  <div class="card">
+    <h2>Google 評論邀請</h2>
+    <label class="review-toggle">
+      <input type="checkbox" id="reviewOn" checked>
+      訊息最後附上 Google 評論連結
+    </label>
+    <div class="field">
+      <label>評論連結</label>
+      <input type="url" id="reviewUrl" placeholder="https://g.page/r/xxxx/review">
+      <div class="review-note">貼一次就會記住，下次打開不用再貼。</div>
+    </div>
   </div>
 
   <button class="generate-btn" id="generateBtn">
@@ -753,12 +769,38 @@ ${sumFormula}
 
 以上為回覆紀錄可不用回覆我唷🙏`;
 
-  document.getElementById('outputText').value = msg;
+  const reviewOn = document.getElementById('reviewOn').checked;
+  const reviewUrl = document.getElementById('reviewUrl').value.trim();
+  let finalMsg = msg;
+  if(reviewOn && reviewUrl){
+    finalMsg += `
+
+📸 保養前後照片也一併傳給您參考
+
+⭐ 如果對這次服務還滿意，再麻煩您幫我們留個 Google 評論，對我們小店幫助很大，非常感謝🙏
+👉 ${reviewUrl}`;
+  }
+
+  document.getElementById('outputText').value = finalMsg;
   document.getElementById('totalAmount').textContent = '$' + totalFormatted;
 
   document.getElementById('outputWrap').classList.add('show');
   document.getElementById('outputWrap').scrollIntoView({behavior:'smooth', block:'start'});
 });
+
+// Google 評論設定：記在這支手機的瀏覽器
+(function(){
+  const urlEl = document.getElementById('reviewUrl');
+  const onEl = document.getElementById('reviewOn');
+  try{
+    const u = localStorage.getItem('wade_review_url');
+    if(u) urlEl.value = u;
+    const o = localStorage.getItem('wade_review_on');
+    if(o !== null) onEl.checked = (o === '1');
+  }catch(e){}
+  urlEl.addEventListener('change', () => { try{ localStorage.setItem('wade_review_url', urlEl.value.trim()); }catch(e){} });
+  onEl.addEventListener('change', () => { try{ localStorage.setItem('wade_review_on', onEl.checked ? '1' : '0'); }catch(e){} });
+})();
 
 function copyText(text, btn){
   navigator.clipboard.writeText(text).then(() => {
