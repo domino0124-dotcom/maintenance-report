@@ -273,17 +273,22 @@ async function loadRepairs() {
     const put = (p) => { const k = key(p); if (!groups[k]) { groups[k] = []; label[k] = p; order.push(k); } return k; };
     (j.verified || []).forEach(put);
     v.forEach(x => groups[put(x.plate || '')].push(x));
-    const one = (x) => `
-      <div class="log" style="display:block">
+    const COLORS = ['#e36d3a', '#2563eb', '#16a34a'];   // 每台車一個顏色
+    const one = (x, c, plate) => `
+      <div class="log" style="display:block;border-left:5px solid ${c};padding-left:10px">
         <div style="display:flex;justify-content:space-between"><b>${esc(x.date)}</b>
           <span style="color:var(--sub);font-size:13px">${x.km ? esc(x.km) + ' km' : ''}</span></div>
+        <div style="display:inline-block;margin-top:4px;font-size:12px;font-weight:700;color:#fff;background:${c};border-radius:6px;padding:1px 8px">🛵 ${esc(plate)}</div>
         <div style="font-size:13px;color:var(--sub);margin-top:3px">${(x.items || []).map(esc).join('、')}</div>
       </div>`;
-    const multi = order.length > 1;
-    const body = order.map(p => {
-      const list = groups[p];
-      const head = (multi || p) ? `<div style="font-weight:800;letter-spacing:1px;margin:${multi ? '14px' : '4px'} 0 2px;color:var(--brand-2)">🛵 ${esc(label[p] || '其他')}</div>` : '';
-      return head + (list.length ? list.map(one).join('') : '<div class="hint" style="padding:6px 0">這台還沒有保養紀錄</div>');
+    const body = order.map((p, i) => {
+      const c = COLORS[i % COLORS.length], plate = label[p] || '其他', list = groups[p];
+      return `
+      <div style="margin:${i ? '22px' : '6px'} 0 6px;background:${c};color:#fff;border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:20px;font-weight:800;letter-spacing:2px">🛵 ${esc(plate)}</span>
+        <span style="font-size:13px;opacity:.9">${order.length > 1 ? `第 ${i + 1} 台・` : ''}${list.length} 筆</span>
+      </div>` +
+      (list.length ? list.map(x => one(x, c, plate)).join('') : '<div class="hint" style="padding:6px 0">這台還沒有保養紀錄</div>');
     }).join('');
     const pend = (j.pending || []).length ? `<div class="hint" style="margin-top:8px">${(j.pending || []).map(esc).join('、')} 還沒確認車主，下次來店集點或請店家確認後就會出現</div>` : '';
     $('#repCard').innerHTML = '<h2>我的保養紀錄</h2>' + (v.length ? body + '<div class="hint" style="margin-top:8px">每台車顯示最近 5 次，需要完整紀錄可以問店家</div>'
