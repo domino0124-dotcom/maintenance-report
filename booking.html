@@ -167,7 +167,7 @@
 
 <div id="loading" class="loading"><div class="spin"></div><div id="loadingText">載入中…</div></div>
 <div id="toast" class="toast"></div>
-<div style="text-align:center;font-size:11px;color:#b0b5c0;padding:4px 0 8px">v8</div>
+<div style="text-align:center;font-size:11px;color:#b0b5c0;padding:4px 0 8px">v9</div>
 
 <script>
 /* ====== 設定：換成你的 LIFF ID ====== */
@@ -569,11 +569,21 @@ async function loadRep(){
     const pend = (r.pending || []).length
       ? `<p class="hint" style="text-align:center">🔒 ${esc(r.pending.join('、'))} 還沒經過店家確認<br>為了保護車主資料，下次來店時請店家幫您確認車號，就能看到保養紀錄</p>` : '';
     if (!r.visits.length){ $('repList').innerHTML = pend ? `<div class="card">${pend}</div>` : '<div class="empty">目前還沒有保養紀錄<br><small>結帳時有登記車號的才會出現</small></div>'; return; }
-    $('repList').innerHTML = r.visits.map(x => `
+    // 依車牌分開：每台車一個區塊（後台每台各給最近 5 次）
+    const order = [], groups = {}, label = {};
+    const key = (p) => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const put = (p) => { const k = key(p); if (!groups[k]) { groups[k] = []; label[k] = p; order.push(k); } return k; };
+    (r.verified || []).forEach(put);
+    r.visits.forEach(x => groups[put(x.plate || '')].push(x));
+    const one = (x) => `
       <div class="card">
-        <div class="bk-top"><b>${esc(x.date)}</b><span class="tag">${x.km ? esc(x.km) + ' km' : esc(x.plate)}</span></div>
+        <div class="bk-top"><b>${esc(x.date)}</b>${x.km ? `<span class="tag">${esc(x.km)} km</span>` : ''}</div>
         <div class="items">${(x.items || []).map(itemRow).join('')}</div>
-      </div>`).join('') + '<p class="hint" style="text-align:center">顯示最近 5 次，需要完整紀錄可以問店家</p>' + pend;
+      </div>`;
+    $('repList').innerHTML = order.map(k => `
+      <div style="font-weight:800;font-size:17px;letter-spacing:1px;margin:18px 4px 8px">🛵 ${esc(label[k] || '其他')}</div>` +
+      (groups[k].length ? groups[k].map(one).join('') : '<p class="hint" style="margin:0 4px 8px">這台還沒有保養紀錄</p>')
+    ).join('') + '<p class="hint" style="text-align:center">每台車顯示最近 5 次，需要完整紀錄可以問店家</p>' + pend;
   } catch (e){ $('repList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 
