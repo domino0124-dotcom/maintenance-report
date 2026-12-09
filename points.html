@@ -267,13 +267,27 @@ async function loadRepairs() {
     if (!$('#repCard')) return;
     if (!j || j.off) { $('#repCard').remove(); return; }
     const v = j.visits || [];
-    $('#repCard').innerHTML = '<h2>我的保養紀錄</h2>' + (v.length ? v.map(x => `
+    // 依車牌分開：每台車一個區塊（後台每台各給最近 5 次）
+    const order = [], groups = {}, label = {};
+    const key = (p) => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const put = (p) => { const k = key(p); if (!groups[k]) { groups[k] = []; label[k] = p; order.push(k); } return k; };
+    (j.verified || []).forEach(put);
+    v.forEach(x => groups[put(x.plate || '')].push(x));
+    const one = (x) => `
       <div class="log" style="display:block">
         <div style="display:flex;justify-content:space-between"><b>${esc(x.date)}</b>
           <span style="color:var(--sub);font-size:13px">${x.km ? esc(x.km) + ' km' : ''}</span></div>
         <div style="font-size:13px;color:var(--sub);margin-top:3px">${(x.items || []).map(esc).join('、')}</div>
-      </div>`).join('') + '<div class="hint" style="margin-top:8px">顯示最近 5 次，需要完整紀錄可以問店家</div>'
-      : '<div class="hint">目前還沒有保養紀錄（結帳時有登記車號的才會出現）</div>');
+      </div>`;
+    const multi = order.length > 1;
+    const body = order.map(p => {
+      const list = groups[p];
+      const head = (multi || p) ? `<div style="font-weight:800;letter-spacing:1px;margin:${multi ? '14px' : '4px'} 0 2px;color:var(--brand-2)">🛵 ${esc(label[p] || '其他')}</div>` : '';
+      return head + (list.length ? list.map(one).join('') : '<div class="hint" style="padding:6px 0">這台還沒有保養紀錄</div>');
+    }).join('');
+    const pend = (j.pending || []).length ? `<div class="hint" style="margin-top:8px">${(j.pending || []).map(esc).join('、')} 還沒確認車主，下次來店集點或請店家確認後就會出現</div>` : '';
+    $('#repCard').innerHTML = '<h2>我的保養紀錄</h2>' + (v.length ? body + '<div class="hint" style="margin-top:8px">每台車顯示最近 5 次，需要完整紀錄可以問店家</div>'
+      : '<div class="hint">目前還沒有保養紀錄（結帳時有登記車號的才會出現）</div>') + pend;
   };
   if (repCache) return show(repCache);
   try { repCache = await api('myRepairs'); show(repCache); }
