@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>機車估價單產生器</title>
-<!-- v2 2026-12-10：品項逐項填數量／單價、自動算金額；正式估價單版面；自動存草稿；可存成圖片 -->
+<!-- v2.1 2026-12-10：維修項目改回大打字框一行一項，自動整理成明細；v2：數量／單價、自動算金額；正式估價單版面；自動存草稿；可存成圖片 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -64,11 +64,21 @@
   .add-btn{width:100%;background:#fff;border:1.5px dashed var(--accent);color:var(--accent-dark);border-radius:10px;padding:12px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;}
   .add-btn:hover{background:var(--accent-soft);}
   .link-btn{background:none;border:none;color:var(--accent-dark);font-size:13px;font-family:inherit;cursor:pointer;padding:8px 0 0;text-decoration:underline;}
-  #quickBox{display:none;margin-top:10px;}
-  #quickBox.show{display:block;}
-  #quickText{width:100%;min-height:110px;border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:14px;font-family:inherit;line-height:1.8;background:#FCFAF6;resize:vertical;}
   .small-btn{background:var(--ink);color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:14px;font-family:inherit;cursor:pointer;margin-top:6px;}
 
+  #itemsText{width:100%;min-height:180px;border:1.5px solid var(--line);border-radius:10px;padding:12px;font-size:16px;font-family:inherit;color:var(--ink);background:#FCFAF6;resize:vertical;line-height:1.8;}
+  #itemsText:focus{outline:none;border-color:var(--accent);}
+  .parse-hint{font-size:12px;color:var(--sub);margin:6px 2px 10px;line-height:1.5;}
+  table.preview{width:100%;border-collapse:collapse;font-size:13.5px;}
+  table.preview th{font-size:11px;color:var(--sub);font-weight:500;text-align:left;padding:4px 4px;border-bottom:1.5px solid var(--line);}
+  table.preview td{padding:6px 4px;border-bottom:1px dashed var(--line);vertical-align:top;}
+  table.preview .n{text-align:right;white-space:nowrap;font-family:'JetBrains Mono', monospace;}
+  table.preview th.n{font-family:inherit;}
+  table.preview td:first-child{color:var(--sub);width:22px;}
+  table.preview td.amt{font-weight:700;}
+  table.preview tr.nopx td{background:#FFFBF2;}
+  table.preview td.pending{color:var(--warn);font-family:inherit;font-weight:700;text-align:right;}
+  table.preview tr.empty td{color:var(--sub);text-align:center;font-size:13px;padding:12px;}
   /* 即時合計 */
   .live-total{background:var(--ok-soft);border:1.5px solid var(--ok);border-radius:12px;padding:12px 16px;margin-top:12px;}
   .live-total .ln{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--sub);padding:3px 0;}
@@ -156,7 +166,7 @@
   <header>
     <div class="eyebrow">韋德機車精品 · 估價單</div>
     <h1>機車估價單產生器</h1>
-    <div class="desc">先打品項，問完價格再補單價，金額會自動加總。打的內容會自動存在這支手機，關掉再開也還在。</div>
+    <div class="desc">像以前一樣一行打一項，問完價格在後面補數字，金額會自動加總。打的內容會自動存在這支手機，關掉再開也還在。</div>
   </header>
 
   <div class="card">
@@ -206,13 +216,12 @@
 
   <div class="card">
     <h2>維修項目 <small>單價先空著也可以</small></h2>
-    <div id="itemList"></div>
-    <button class="add-btn" id="addItemBtn" type="button">＋ 新增一項</button>
-    <button class="link-btn" id="quickToggle" type="button">一次貼上很多項</button>
-    <div id="quickBox">
-      <textarea id="quickText" placeholder="一行一項，例如：&#10;H殼 2000&#10;左右邊蓋 x2 900&#10;右邊飛旋&#10;（最後的數字當單價，x2 是數量，沒寫價格就先空著）"></textarea>
-      <button class="small-btn" id="quickApply" type="button">加入清單</button>
-    </div>
+    <textarea id="itemsText" placeholder="一行打一項，打完按 Enter 換下一行&#10;例如：&#10;H殼 2000&#10;左右邊蓋 x2 900&#10;右邊飛旋&#10;&#10;價格先不知道就只打品名，問完再在後面補數字"></textarea>
+    <div class="parse-hint">最後面的數字＝單價；x2＝數量（例：左右邊蓋 x2 900 → 2 × 900）</div>
+    <table class="preview" id="preview">
+      <thead><tr><th>#</th><th>品項</th><th class="n">數量</th><th class="n">單價</th><th class="n">金額</th></tr></thead>
+      <tbody id="previewBody"></tbody>
+    </table>
 
     <div class="live-total">
       <div class="ln"><span>小計</span><b id="liveSub">0</b></div>
@@ -327,40 +336,19 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 function formatDate(str){ if(!str) return ''; const [y,m,d] = str.split('-'); return `${y}年${parseInt(m,10)}月${parseInt(d,10)}日`; }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-let items = [];   // {name, qty, price}
+let items = [];   // {name, qty, price}，由維修項目打字框解析出來
 
-/* ---------- 品項畫面 ---------- */
-function renderItems(){
-  const list = $('itemList');
-  list.innerHTML = '';
-  items.forEach((it, i) => {
-    const el = document.createElement('div');
-    el.className = 'item';
-    el.innerHTML = `
-      <div class="item-top">
-        <div class="item-no">${i + 1}</div>
-        <input class="i-name" placeholder="品項名稱，例如：H殼" value="${escapeHtml(it.name)}">
-        <button class="remove-btn" type="button" title="刪除">✕</button>
-      </div>
-      <div class="item-bottom">
-        <label class="mini q"><span>數量</span><input class="i-qty" inputmode="numeric" value="${escapeHtml(it.qty)}"></label>
-        <label class="mini p"><span>單價</span><input class="i-px" inputmode="numeric" placeholder="問完再填" value="${escapeHtml(it.price)}"></label>
-        <div class="mini sum"><span>金額</span><b></b></div>
-      </div>`;
-    el.querySelector('.i-name').addEventListener('input', e => { it.name = e.target.value; refresh(); });
-    el.querySelector('.i-qty').addEventListener('input', e => { it.qty = e.target.value; refresh(); });
-    el.querySelector('.i-px').addEventListener('input', e => { it.price = e.target.value; refresh(); });
-    el.querySelector('.remove-btn').addEventListener('click', () => {
-      if (it.name.trim() && !confirm(`刪除「${it.name}」？`)) return;
-      items.splice(i, 1);
-      if (!items.length) items.push(blankItem());
-      renderItems(); refresh();
-    });
-    list.appendChild(el);
-  });
-  refresh();
+/* 一行 → {name, qty, price}；最後面的數字當單價，x2 當數量 */
+function parseLine(line){
+  let s = line.trim(); if (!s) return null;
+  let qty = '1', price = '';
+  const pm = s.match(/(?:\s+|\s*[$＄])([\d,]+(?:\.\d+)?)\s*元?$/);
+  if (pm && pm.index > 0) { price = pm[1].replace(/,/g, ''); s = s.slice(0, pm.index).trim(); }
+  const qm = s.match(/\s*[xX×＊*]\s*(\d+)\s*$/);
+  if (qm && qm.index > 0) { qty = qm[1]; s = s.slice(0, qm.index).trim(); }
+  return s ? { name: s, qty, price } : null;
 }
-function blankItem(){ return { name:'', qty:'1', price:'' }; }
+function parseItems(){ items = $('itemsText').value.split('\n').map(parseLine).filter(Boolean); }
 
 function lineCalc(it){
   const qty = toNum(it.qty); const px = toNum(it.price);
@@ -369,7 +357,7 @@ function lineCalc(it){
 }
 
 function calcTotals(){
-  const used = items.filter(it => it.name.trim() || toNum(it.price) != null);
+  const used = items;
   let sub = 0, pending = 0;
   used.forEach(it => { const c = lineCalc(it); if (c.amount == null) pending++; else sub += c.amount; });
   const discount = toNum($('discount').value) || 0;
@@ -379,54 +367,36 @@ function calcTotals(){
   return { used, sub, discount, grand, pending, rate, deposit };
 }
 
-/* 更新每列金額與即時合計，並存草稿 */
+/* 打字時即時更新明細預覽與合計，並存草稿 */
 function refresh(){
-  const rows = $('itemList').children;
-  items.forEach((it, i) => {
-    const row = rows[i]; if (!row) return;
-    const c = lineCalc(it);
-    const b = row.querySelector('.sum b');
-    if (c.amount == null) { b.textContent = it.name.trim() ? '待報價' : '—'; b.className = 'pending'; }
-    else { b.textContent = fmt(c.amount); b.className = ''; }
-    row.classList.toggle('nopx', !!it.name.trim() && c.price == null);
-  });
+  parseItems();
+  const body = $('previewBody');
+  if (!items.length) {
+    body.innerHTML = '<tr class="empty"><td colspan="5">上面打品項，這裡會自動整理成明細</td></tr>';
+  } else {
+    body.innerHTML = items.map((it, i) => {
+      const c = lineCalc(it);
+      return `<tr class="${c.amount == null ? 'nopx' : ''}"><td>${i + 1}</td><td>${escapeHtml(it.name)}</td>`
+        + `<td class="n">${fmt(c.qty)}</td>`
+        + (c.amount == null ? `<td class="pending" colspan="2">待報價</td>`
+            : `<td class="n">${fmt(c.price)}</td><td class="n amt">${fmt(c.amount)}</td>`)
+        + `</tr>`;
+    }).join('');
+  }
   const t = calcTotals();
   $('liveSub').textContent = fmt(t.sub);
   $('liveGrand').textContent = '$' + fmt(t.grand);
   const w = $('liveWarn');
-  if (t.pending) { w.textContent = `還有 ${t.pending} 項沒填單價（不算進總計）`; w.classList.add('show'); }
+  if (t.pending) { w.textContent = `還有 ${t.pending} 項沒打價格（不算進總計）`; w.classList.add('show'); }
   else w.classList.remove('show');
   saveDraft();
 }
 
-/* ---------- 快速貼上 ---------- */
-function parseLine(line){
-  let s = line.trim(); if (!s) return null;
-  let qty = '1', price = '';
-  const pm = s.match(/[\s$＄]*([\d,]+(?:\.\d+)?)\s*元?$/);
-  if (pm && pm.index > 0) { price = pm[1].replace(/,/g, ''); s = s.slice(0, pm.index).trim(); }
-  const qm = s.match(/\s*[xX×＊*]\s*(\d+)\s*$/);
-  if (qm) { qty = qm[1]; s = s.slice(0, qm.index).trim(); }
-  return s ? { name: s, qty, price } : null;
-}
-$('quickToggle').addEventListener('click', () => $('quickBox').classList.toggle('show'));
-$('quickApply').addEventListener('click', () => {
-  const add = $('quickText').value.split('\n').map(parseLine).filter(Boolean);
-  if (!add.length) return;
-  items = items.filter(it => it.name.trim() || toNum(it.price) != null).concat(add);
-  $('quickText').value = ''; $('quickBox').classList.remove('show');
-  renderItems();
-});
-$('addItemBtn').addEventListener('click', () => {
-  items.push(blankItem()); renderItems();
-  const names = document.querySelectorAll('.i-name'); names[names.length - 1].focus();
-});
-
 /* ---------- 草稿 ---------- */
-const FIELDS = ['quoteDate','validDate','ownerName','phone','plateNo','model','mileage','discount','payMethod','depositRate','memo'];
+const FIELDS = ['itemsText','quoteDate','validDate','ownerName','phone','plateNo','model','mileage','discount','payMethod','depositRate','memo'];
 function saveDraft(){
   try {
-    const d = { items };
+    const d = {};
     FIELDS.forEach(f => d[f] = $(f).value);
     localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
   } catch(e) {}
@@ -436,7 +406,11 @@ function loadDraft(){
     const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
     if (!d) return false;
     FIELDS.forEach(f => { if (d[f] != null) $(f).value = d[f]; });
-    items = Array.isArray(d.items) && d.items.length ? d.items : [blankItem()];
+    // 舊版草稿（逐項格式）轉成文字
+    if (d.itemsText == null && Array.isArray(d.items)) {
+      $('itemsText').value = d.items.filter(it => it.name && it.name.trim())
+        .map(it => it.name.trim() + (Number(it.qty) > 1 ? ' x' + it.qty : '') + (it.price !== '' ? ' ' + it.price : '')).join('\n');
+    }
     return true;
   } catch(e) { return false; }
 }
@@ -458,9 +432,8 @@ $('resetBtn').addEventListener('click', () => {
   FIELDS.forEach(f => { if (f !== 'depositRate') $(f).value = ''; });
   $('depositRate').value = '80';
   setDefaultDates();
-  items = [blankItem()];
   $('outputWrap').classList.remove('show'); $('sheetArea').classList.remove('show');
-  renderItems(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  refresh(); window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 /* ---------- 產生 ---------- */
@@ -573,8 +546,8 @@ $('saveImgBtn').addEventListener('click', async function(){
 });
 
 /* ---------- 開始 ---------- */
-if (!loadDraft()) { setDefaultDates(); items = [blankItem()]; }
-renderItems();
+if (!loadDraft() || !$('quoteDate').value) setDefaultDates();
+refresh();
 </script>
 </body>
 </html>
