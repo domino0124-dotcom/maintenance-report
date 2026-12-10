@@ -319,7 +319,7 @@
     </div>
 
     <div class="sheet-actions">
-      <button class="pdf-btn" id="saveImgBtn" type="button">存成圖片</button>
+      <button class="pdf-btn" id="saveImgBtn" type="button">存成圖片（電腦版會同時複製）</button>
     </div>
     <div class="hint">也可以直接截圖這張估價單傳給客人</div>
   </div>
@@ -533,16 +533,27 @@ $('saveImgBtn').addEventListener('click', async function(){
     const name = `估價單_${$('qNo').textContent}.png`;
     const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
     const file = new File([blob], name, { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    const isPhone = window.matchMedia('(pointer:coarse)').matches;
+    if (isPhone && navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: '估價單' });
     } else {
+      // 電腦版：複製到剪貼簿（LINE 電腦版直接 Ctrl+V 貼上），同時存到「下載」資料夾
+      let copied = false;
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          copied = true;
+        }
+      } catch(err) {}
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      alert(copied ? '圖片已複製！到 LINE 聊天框按 Ctrl+V 就能貼上。\n（也已存到「下載」資料夾）'
+                   : '圖片已存到「下載」資料夾，到 LINE 把檔案拖進聊天框就能傳。');
     }
   } catch(e) {
     if (e && e.name !== 'AbortError') alert('存圖片失敗，請直接截圖');
-  } finally { btn.textContent = '存成圖片'; btn.disabled = false; }
+  } finally { btn.textContent = '存成圖片（電腦版會同時複製）'; btn.disabled = false; }
 });
 
 /* ---------- 開始 ---------- */
