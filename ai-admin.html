@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<script data-ver="ai-admin-3">
+<script data-ver="ai-admin-4">
 /* 自動更新：LINE 和 GitHub 會暫存舊頁面，打開時偷偷檢查有沒有新版，有就自動換成新版 */
 (function () {
   var me = document.currentScript.getAttribute('data-ver');
@@ -201,7 +201,7 @@
       <h1><span id="pageTitle">總覽</span><small>韋德機車精品・AI 客服後台</small></h1>
       <div class="sp"></div>
       <a class="btn sm" href="https://liff.line.me/2010744078-JVmXBk98" style="text-decoration:none">📊 店務帳</a>
-      <button class="btn sm" onclick="refresh()">↻</button>
+      <button class="btn sm" onclick="refresh(true)">↻</button>
     </header>
     <main id="main"><div class="loading">載入中…</div></main>
   </div>
@@ -217,7 +217,7 @@
 <div class="toast" id="toast"></div>
 <div class="sync" id="sync">更新中…</div>
 
-<div id="verTag" style="text-align:center;font-size:11px;color:#9aa0ab;opacity:.7;padding:8px 0 calc(90px + env(safe-area-inset-bottom))">ai-admin v2</div>
+<div id="verTag" style="text-align:center;font-size:11px;color:#9aa0ab;opacity:.7;padding:8px 0 calc(90px + env(safe-area-inset-bottom))">ai-admin v4</div>
 <script>
 if (new URLSearchParams(location.search).get('embed') === '1') document.addEventListener('DOMContentLoaded', () => {
   document.body.classList.add('embed');
@@ -251,6 +251,8 @@ async function api(type, data){
 const READ_TYPES = { ai_admin_overview:1, ai_admin_conversations:1, ai_admin_chat:1, ai_admin_todos:1, ai_admin_notices:1, ai_admin_kb:1 };
 const CK = 'wade_ai_c_';
 let LOAD_SEQ = 0, SYNC_N = 0;
+const CACHE_TTL = 45000;   // 45 秒內抓過的資料不重打 API（手動重新整理除外，對話除外）
+let FORCE_LOAD = false;
 function cacheKey(type, data){ return CK + type + (data && data.userId ? '_' + data.userId : ''); }
 function cacheGet(k){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
 function cacheSet(k, d){
@@ -272,10 +274,12 @@ function userBusy(){
 // type：要讀的資料；draw：畫畫面的函式
 async function load(type, data, draw){
   const seq = ++LOAD_SEQ;
+  const force = FORCE_LOAD; FORCE_LOAD = false;
   const k = cacheKey(type, data);
   const old = DEMO ? null : cacheGet(k);
   if (old) draw(old.d, true);
   else $('#main').innerHTML = '<div class="loading">載入中…</div>';
+  if (old && !force && type !== 'ai_admin_chat' && Date.now() - (old.t || 0) < CACHE_TTL) return;
   syncing(true);
   try {
     const d = await api(type, data);
@@ -283,7 +287,7 @@ async function load(type, data, draw){
     if (seq !== LOAD_SEQ) return;                       // 已經切到別頁了
     if (old && JSON.stringify(old.d) === JSON.stringify(d)) return;   // 沒變，不用重畫
     if (old && userBusy()) {
-      if (!$('#newData')) $('#main').insertAdjacentHTML('afterbegin', '<button class="newdata" id="newData" onclick="refresh()">🔄 有新資料，點這裡更新</button>');
+      if (!$('#newData')) $('#main').insertAdjacentHTML('afterbegin', '<button class="newdata" id="newData" onclick="refresh(true)">🔄 有新資料，點這裡更新</button>');
       return;
     }
     draw(d, false);
@@ -297,7 +301,10 @@ async function load(type, data, draw){
 let PREFETCHED = false;
 async function prefetch(){
   if (PREFETCHED || DEMO) return; PREFETCHED = true;
-  for (const t of ['ai_admin_conversations', 'ai_admin_todos', 'ai_admin_kb', 'ai_admin_notices']) {
+  // 只預抓最常切的客服和待補；知識庫、公告切過去再抓，避免背景跟使用者搶 Apps Script
+  for (const t of ['ai_admin_conversations', 'ai_admin_todos']) {
+    const c = cacheGet(cacheKey(t));
+    if (c && Date.now() - (c.t || 0) < CACHE_TTL) continue;
     try { cacheSet(cacheKey(t), await api(t)); } catch(e){ return; }
   }
 }
@@ -325,7 +332,8 @@ function go(tab){
   history.replaceState(null, '', '#' + tab + (DEMO ? '' : ''));
   refresh();
 }
-function refresh(){
+function refresh(force){
+  FORCE_LOAD = !!force;
   ({ home: renderHome, inbox: CHAT_USER ? () => openChat(CHAT_USER) : renderInbox, todo: renderTodo, notice: renderNotice, kb: renderKb })[TAB]()
     .catch(e => { $('#main').innerHTML = '<div class="card empty">⚠️ ' + esc(e.message) + '</div>'; });
 }
