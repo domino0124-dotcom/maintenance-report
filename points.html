@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<script data-ver="points-11">
+<script data-ver="points-12">
 /* 自動更新：LINE 和 GitHub 會暫存舊頁面，打開時偷偷檢查有沒有新版，有就自動換成新版 */
 (function () {
   var me = document.currentScript.getAttribute('data-ver');
@@ -126,6 +126,20 @@
   .plate.sm{font-size:18px !important}
   .plate{font-size:22px !important;font-weight:800;letter-spacing:2px;text-align:center}
   .perr{color:var(--red);font-size:13px;margin-top:6px;min-height:0}
+  /* 兌換券 */
+  .ticket{background:linear-gradient(135deg,#1f9d55,#178045);color:#fff;border:0;text-align:center;padding:22px 18px;position:relative;overflow:hidden}
+  .ticket::before,.ticket::after{content:"";position:absolute;top:50%;width:26px;height:26px;border-radius:50%;background:var(--bg);transform:translateY(-50%)}
+  .ticket::before{left:-13px} .ticket::after{right:-13px}
+  .tk-top{font-size:15px;font-weight:700;opacity:.9;letter-spacing:2px}
+  .tk-reward{font-size:24px;font-weight:800;margin:10px 0 12px;line-height:1.35}
+  .tk-plate{display:inline-block;background:#fff;color:var(--ok);font-size:26px;font-weight:800;letter-spacing:3px;border-radius:12px;padding:6px 16px}
+  .tk-row{font-size:15px;margin-top:10px;opacity:.95}
+  .tk-clock{margin:14px auto 4px;display:inline-block;background:rgba(0,0,0,.18);border-radius:999px;padding:6px 14px;font-size:15px;font-weight:700;animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{background:rgba(0,0,0,.32)}}
+  .tk-hint{font-size:13px;opacity:.85;margin-top:8px}
+  .redeem{border:2px solid var(--ok);background:#fff}
+  .redeem h2{color:var(--ok)}
+  .btn.arm{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(217,54,62,.28)}
   details summary{font-weight:800;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
   details summary::-webkit-details-marker{display:none}
   details summary::after{content:"＋";color:var(--sub);font-weight:500}
@@ -139,7 +153,7 @@
 </div></header>
 <div class="wrap" id="app"><div class="center">載入中…</div></div>
 <div class="toast" id="toast"></div>
-<div style="text-align:center;font-size:11px;color:#b0b5c0;padding:6px 0 16px">v11</div>
+<div style="text-align:center;font-size:11px;color:#b0b5c0;padding:6px 0 16px">v12</div>
 
 <script>
 (()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');const el=document.getElementById('todayLbl');if(el)el.textContent=`${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())}`;})();
@@ -212,7 +226,9 @@ function render() {
     return;
   }
   $('#app').innerHTML = `
-    ${pendingKey && ps.length > 1 ? `<div class="card needplate"><h2>這次是哪台車換機油？</h2>
+    ${ticketCard()}
+    ${redeemCard(ps)}
+    ${pendingKey && !m.full && ps.length > 1 ? `<div class="card needplate"><h2>這次是哪台車換機油？</h2>
       <div class="choose">${ps.map(p => `<button class="btn main" data-plate="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>` : ''}
     ${needPlate ? `<div class="card needplate"><h2>${pendingKey ? '集點前請先填車牌' : '請填寫車牌'}</h2>
       <div class="hint" style="margin-top:-6px">填好車牌，店家才知道是哪台車集的點，兌換時也比較快。</div>
@@ -229,7 +245,9 @@ function render() {
     ${m.full ? `
     <div class="card full">
       <h2>可兌換：${esc(meta.reward)}</h2>
-      <div style="font-size:14px;line-height:1.6">下次來店換機油時，出示下方 QR 給店家，即可兌換。</div>
+      <div style="font-size:14px;line-height:1.6">${meta.selfRedeem
+        ? '下次來店換機油時，<b>掃店內牆上的 QR</b>，就能自己按「兌換」，把兌換券給店家看一眼就好（營業時間內）。'
+        : '下次來店換機油時，出示下方 QR 給店家，即可兌換。'}</div>
     </div>` : ''}
 
     <div class="card">
@@ -256,7 +274,69 @@ function render() {
   $('#refresh').onclick = () => load(true);
   if ($('#prof').tagName === 'DETAILS') $('#prof').ontoggle = () => { profOpen = $('#prof').open; };
   document.querySelectorAll('[data-plate]').forEach(b => b.onclick = () => selfAdd(b.dataset.plate));
+  document.querySelectorAll('[data-redeem]').forEach(b => b.onclick = () => {
+    if (armed !== b.dataset.redeem) { armed = b.dataset.redeem; render(); return; }   // 第一次按：變成「確定兌換」
+    selfRedeem(b.dataset.redeem);
+  });
+  startTicketClock();
   bindProfile(ps);
+}
+
+// ===== 客人自助兌換 =====
+let armed = null;   // 已按過一次、等待「確定兌換」的車牌
+function redeemCard(ps) {
+  const m = state.member, meta = state.meta;
+  if (pendingKey === null || !m.full || !meta.selfRedeem || !ps.length) return '';
+  const btn = p => armed === p
+    ? `<button class="btn arm block" data-redeem="${esc(p)}">確定兌換${ps.length > 1 ? ' ' + esc(p) : ''}？再按一次</button>`
+    : `<button class="btn ok block" data-redeem="${esc(p)}">${ps.length > 1 ? '🛵 ' + esc(p) + '　兌換' : '兌換 ' + esc(meta.reward)}</button>`;
+  return `<div class="card redeem"><h2>🎉 可以兌換了</h2>
+    <div class="hint" style="margin-top:-4px">${ps.length > 1 ? '請選這次是哪台車換機油。' : ''}按下後會扣掉 ${meta.goal} 點，並跳出兌換券給店家看。</div>
+    ${ps.map(btn).join('')}</div>`;
+}
+function ticketCard() {
+  const t = state.ticket; if (!t) return '';
+  return `<div class="card ticket">
+    <div class="tk-top">✅ 兌換券・今日有效</div>
+    <div class="tk-reward">${esc(t.reward)}</div>
+    ${t.plate ? `<div class="tk-plate">🛵 ${esc(t.plate)}</div>` : ''}
+    <div class="tk-row">兌換時間　${fmt(t.time)}</div>
+    <div class="tk-row">券號 ${esc(t.no)}　${esc(t.name || '')}</div>
+    <div class="tk-clock" id="tkClock"></div>
+    <div class="tk-hint">把這個畫面給店家看一眼就好，不用再做其他事</div>
+  </div>`;
+}
+// 兌換券上的「現在時間」一直跳動 → 店家一看就知道不是截圖
+function startTicketClock() {
+  clearInterval(window._tk);
+  const tick = () => {
+    const el = document.getElementById('tkClock'); if (!el) return clearInterval(window._tk);
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    el.textContent = `現在 ${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  };
+  if (document.getElementById('tkClock')) { tick(); window._tk = setInterval(tick, 1000); }
+}
+async function selfRedeem(plate) {
+  $('#app').innerHTML = '<div class="center">兌換中…</div>';
+  armed = null;
+  try {
+    const res = await fetch(GAS_URL, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ pt_action: 'selfRedeem', idToken, k: pendingKey, plate })
+    }).then(r => r.json());
+    if (res.ok) {
+      pendingKey = null; notice = null;
+      lastPoints = res.member.points;
+      state = Object.assign({}, state, { member: res.member, logs: res.logs, meta: res.meta, ticket: res.ticket });
+      render(); window.scrollTo(0, 0); toast('兌換完成！');
+      return;
+    }
+    if (res.reason !== 'choose') pendingKey = null;
+    notice = { type: 'warn', title: '這次沒有兌換', text: res.error || '請稍後再試' };
+  } catch (e) {
+    notice = { type: 'warn', title: '兌換失敗', text: '網路不穩，請再按一次兌換' };
+  }
+  await load(false);
 }
 
 // 保養紀錄（店務系統同步上來的，只顯示自己車牌的，不含金額）
@@ -327,7 +407,7 @@ function bindProfile(ps) {
         } catch (e) { profileErr = (e && (e.message || e.code)) || String(e); console.warn(e); }
         profileDone = true; render(); return;
       }
-      if (pendingKey && plates.length === 1) return selfAdd(plates[0]);
+      if (pendingKey && plates.length === 1 && !j.member.full) return selfAdd(plates[0]);
       render(); toast('已儲存');
     } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = label; }
   };
@@ -355,6 +435,7 @@ async function selfAdd(plate) {
       body: JSON.stringify({ pt_action: 'selfAdd', idToken, k: pendingKey, plate })
     }).then(r => r.json());
     if (res.reason === 'choose' || res.reason === 'noplate') { await load(false); return; }
+    if (res.reason === 'full' && res.meta && res.meta.selfRedeem) { notice = null; await load(false); return; }
     pendingKey = null;
     notice = res.ok
       ? { type: 'ok', title: `集點成功 +1`, text: `${res.plate}　目前 ${res.member.points} / ${res.meta.goal} 點${res.member.full ? '，已集滿可以兌換了！' : '，謝謝光臨！'}` }
@@ -378,7 +459,7 @@ async function load(manual, auto) {
     // 自動更新：點數沒變、或客人正在打字，就不要重畫畫面（不然鍵盤會跳掉）
     if (auto && state) {
       const same = j.member.points === state.member.points && j.member.redeemed === state.member.redeemed;
-      if (same || editing()) return; // 打字中先不更新，打完下一輪再更新
+      if (same || editing() || armed) return; // 打字中先不更新，打完下一輪再更新
     }
     if (lastPoints !== null && j.member.points > lastPoints) toast('已加 1 點！');
     if (lastPoints !== null && j.member.points < lastPoints && j.member.redeemed > state.member.redeemed) toast('兌換完成！');
@@ -460,7 +541,8 @@ function openInLineApp() {
     await load(false);
     if (pendingKey !== null && state) {
       const ps = platesOf(state.member);
-      if (ps.length === 1) await selfAdd(ps[0]);   // 一台車：直接集
+      if (state.member.full) { /* 已集滿：畫面顯示「兌換」按鈕 */ }
+      else if (ps.length === 1) await selfAdd(ps[0]);   // 一台車：直接集
       // 沒車牌 → 畫面先要求填車牌；多台車 → 畫面顯示選車
     }
     if (!profileMode) startPoll();
