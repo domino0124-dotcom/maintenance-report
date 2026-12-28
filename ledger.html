@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<script data-ver="ledger-12">
+<script data-ver="ledger-13">
 /* 自動更新：LINE 和 GitHub 會暫存舊頁面，打開時偷偷檢查有沒有新版，有就自動換成新版 */
 (function () {
   var me = document.currentScript.getAttribute('data-ver');
@@ -308,6 +308,21 @@
   .hm .sortable-ghost{opacity:.25}
   .sortable-fallback{opacity:.95 !important;background:#fff;border-radius:16px;box-shadow:0 10px 26px rgba(22,26,36,.22)}
   .hm-big a:first-child.sortable-fallback{background:#d2561f}
+  @media (min-width: 900px){
+    .hm-top h1{font-size:28px}
+    .hm-big{grid-template-columns:repeat(3,1fr);grid-template-rows:104px;gap:14px}
+    .hm-big a, .hm-big a:first-child{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;padding:0 26px;font-size:21px;font-weight:800}
+    .hm-big a:first-child{grid-row:auto}
+    .hm-big a svg, .hm-big a:first-child svg{width:34px;height:34px;margin:0}
+    .hm-secs{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-items:start}
+    .hm-g a{font-size:15px;border-radius:14px}
+    .hm:not(.edit) .hm-g a:hover{background:var(--bg)}
+    .hm:not(.edit) .hm-big a:not(:first-child):hover{background:#fafbfc}
+    .hm-tip{font-size:15px}
+    .hm #ptCard{margin-top:24px}
+    .hm #ptCard h2{margin:0 0 12px;font-size:17px}
+    .hm-act{max-width:420px}
+  }
   @media (max-width: 899px){
     .tabbar, .crumb, body.home .topbar{display:none}
     #backHome{display:flex}
@@ -326,12 +341,12 @@
   <div class="who"><span id="todayLbl"></span><div class="avatar">W</div></div>
 </div></header>
 <div class="tabbar"><nav class="tabs">
-  <button data-tab="sum" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>總覽</button>
+  <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-8Z"/><path d="M9.5 20.5V14h5v6.5"/></svg>所有功能</button>
+  <button data-tab="sum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>總覽</button>
   <button data-tab="tx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>記帳</button>
   <button data-tab="bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>帳款</button>
   <button data-tab="shopee"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>蝦皮</button>
   <button data-tab="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg>客服<span class="nb" id="aiNb" style="display:none"></span></button>
-  <button data-tab="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>更多</button>
 </nav></div>
 <main class="wrap">
   <div class="head">
@@ -343,7 +358,7 @@
 
 <div class="toast" id="toast"></div>
 
-<div id="verTag" style="text-align:center;font-size:11px;color:#9aa0ab;opacity:.7;padding:8px 0 calc(90px + env(safe-area-inset-bottom))">ledger v12</div>
+<div id="verTag" style="text-align:center;font-size:11px;color:#9aa0ab;opacity:.7;padding:8px 0 calc(90px + env(safe-area-inset-bottom))">ledger v13</div>
 <script>
 /* ====== 設定（部署前填好）====== */
 const LIFF_ID = '2010744078-JVmXBk98';
@@ -1640,53 +1655,20 @@ window.addEventListener('hashchange', () => {
   }
 });
 
-/* ================= 更多：集點＋所有後台工具 ================= */
+/* ================= 集點狀況（電腦版第一頁下面） ================= */
 const AI_ADMIN = 'https://domino0124-dotcom.github.io/maintenance-report/ai-admin.html';
-const MORE_SECTIONS = [
-  { title: '客人管理', items: [
-    { icon: '🤖', name: 'AI 客服後台', note: '對話・轉真人・待補問題・知識庫', url: '#ai', hot: true },
-    { icon: '🎟️', name: '集點後台', note: '會員・加點・兌換', url: '#points', hot: true } ] },
-  { title: '店務系統', items: [
-    { icon: '⚡', name: '快速補登', note: '維修／銷售補登', url: 'http://wadegp.magicyuki.com:8080/M_P_invoice/invoice_fast.html', hot: true },
-    { icon: '🖥️', name: 'POS系統', note: '店務系統首頁', url: 'http://wadegp.magicyuki.com:8080/' } ] },
-  { title: '線上預約', items: [
-    { icon: '📅', name: '預約後台（我的）', note: '有「我的行程」・A 電腦／手機', url: 'https://domino0124-dotcom.github.io/maintenance-report/booking-admin.html?tab=sched' },
-    { icon: '🖥️', name: '預約後台（店裡）', note: '隱藏我的行程・B 電腦', url: 'https://domino0124-dotcom.github.io/maintenance-report/booking-admin.html?tab=nosched' },
-    { icon: '🙋', name: '客人預約頁', note: '測試用', url: 'https://liff.line.me/2010744078-CKxuCGOl' } ] },
-  { title: '官網商城', items: [
-    { icon: '🛒', name: '商城前台', note: '客人看到的購物車', url: 'https://domino0124-dotcom.github.io/shop/' },
-    { icon: '🗂️', name: '商城後台', note: '訂單・商品管理', url: 'https://domino0124-dotcom.github.io/shop/admin.html' } ] },
-  { title: '常用工具', items: [
-    { icon: '🧾', name: '機車估價單', note: '產生器', url: 'https://domino0124-dotcom.github.io/maintenance-report/機車估價單產生器.html' },
-    { icon: '📦', name: '訂購訂單', note: '產生器', url: 'http://wadegp.magicyuki.com:8080/M_P_invoice/order_fast.html' },
-    { icon: '🔧', name: '大保養回報', note: '老闆用', url: 'https://domino0124-dotcom.github.io/maintenance-report/' },
-    { icon: '📝', name: '大保養預約單', note: '客人填', url: 'https://domino0124-dotcom.github.io/maintenance-report/大保養確認單.html' },
-    { icon: '⏰', name: '打卡系統', note: '目前沒在用', url: 'https://liff.line.me/2010744078-0Da20QZ1' },
-    { icon: '🖨️', name: '集點海報', note: '用電腦列印', url: 'https://domino0124-dotcom.github.io/maintenance-report/poster.html' },
-    { icon: '📦', name: '蝦皮取件', note: '獨立頁・給老闆娘用', url: 'https://domino0124-dotcom.github.io/maintenance-report/shopee-pickup.html' } ] },
-  { title: 'LINE 官方帳號', items: [
-    { icon: '💬', name: '聊天回覆', note: 'chat.line.biz', url: 'https://chat.line.biz/' },
-    { icon: '⚙️', name: '官方帳號後台', note: 'manager.line.biz', url: 'https://manager.line.biz/' } ] },
-];
 const POINTS_ADMIN = 'https://liff.line.me/2010744078-0uIoie4v';
 
-async function viewMore() {
-  const linkCard = sec => `<div class="card"><h2>${esc(sec.title)}</h2><div class="links">
-    ${sec.items.map(it => `<a class="lnk ${it.hot ? 'hot' : ''}" href="${esc(it.url)}">
-      <span class="li">${it.icon}</span><span><b>${esc(it.name)}</b><small>${esc(it.note || '')}</small></span></a>`).join('')}
-    </div></div>`;
-  $('#view').innerHTML = `
-    <div class="card full" id="ptCard"><h2>換機油集點</h2>
-      <div class="hint">讀取中…</div></div>
-    ${MORE_SECTIONS.map(linkCard).join('')}`;
+async function ptCardLoad() {
   let cached = null; try { cached = JSON.parse(localStorage.getItem('ptListCache') || 'null'); } catch (e) {}
   if (cached) renderPtCard(cached);
+  if (!booted) return;   // 還沒登入好，先顯示上次的
   try {
     const res = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ pt_action: 'list', idToken }) }).then(r => r.json());
     if (!res.ok) throw new Error(res.error || '讀取失敗');
     try { localStorage.setItem('ptListCache', JSON.stringify({ members: res.members, recent: (res.recent || []).slice(0, 5), stats: res.stats })); } catch (e) {}
-    if (tab === 'more' && $('#ptCard')) renderPtCard(res);
+    if ($('#ptCard')) renderPtCard(res);
   } catch (e) {
     if (!cached && $('#ptCard')) $('#ptCard').innerHTML = `<h2>換機油集點</h2><div class="hint">${esc(e.message)}</div>`;
   }
@@ -1772,6 +1754,7 @@ const HOME_ITEMS = {
   bill:     ['bill',   '帳款',       'tab:bill'],
   sales:    ['bag',    '蝦皮營收',   'tab:sales'],
   custbook: ['user',   '客人預約頁', 'https://liff.line.me/2010744078-CKxuCGOl'],
+  bookshop: ['cal',    '預約（店裡）', GH + 'maintenance-report/booking-admin.html?tab=nosched'],   // 這台電腦隱藏「我的行程」
   poster:   ['print',  '集點海報',   GH + 'maintenance-report/poster.html'],
   oldquote: ['quote',  '舊估價單',   GH + 'maintenance-report/機車估價單產生器.html'],
   clock:    ['clock',  '打卡系統',   'https://liff.line.me/2010744078-0Da20QZ1']
@@ -1785,7 +1768,13 @@ const HOME_DEFAULT = {
     { t: '報價・文件', ids: ['price', 'sym', 'exhaust'] },
     { t: '帳務', ids: ['sum', 'tx', 'bill', 'sales'] }
   ],
-  off: ['linechat', 'lineoa', 'custbook', 'poster', 'oldquote', 'clock']
+  off: ['linechat', 'lineoa', 'custbook', 'bookshop', 'poster', 'oldquote', 'clock']
+};
+// 電腦沒有官方 LINE 的 App，所以電腦版多放一組網頁版
+const HOME_DEFAULT_PC = {
+  ...HOME_DEFAULT,
+  groups: [...HOME_DEFAULT.groups, { t: 'LINE・其他', ids: ['linechat', 'lineoa', 'bookshop', 'custbook'] }],
+  off: HOME_DEFAULT.off.filter(id => !['linechat', 'lineoa', 'bookshop', 'custbook'].includes(id))
 };
 const HOME_KEY = 'homeLayout1';
 const phone = () => window.innerWidth < 900;
@@ -1793,7 +1782,7 @@ let homeEdit = false, homePending = null, booted = false, homeAi = 0;
 
 // 讀這支手機存的排法；資料怪怪的就用原本的排法
 function homeLoad() {
-  const def = JSON.parse(JSON.stringify(HOME_DEFAULT));
+  const def = JSON.parse(JSON.stringify(phone() ? HOME_DEFAULT : HOME_DEFAULT_PC));
   let L = null; try { L = JSON.parse(lsGet(HOME_KEY, 'null')); } catch (e) {}
   if (!L || !Array.isArray(L.big) || !Array.isArray(L.groups) || !Array.isArray(L.off)) return def;
   const seen = new Set(), ok = a => (Array.isArray(a) ? a : []).filter(id => HOME_ITEMS[id] && !seen.has(id) && seen.add(id));
@@ -1818,11 +1807,12 @@ function viewHome() {
     <div class="hm-top"><h1>${E ? '編輯首頁' : '所有功能'}</h1><button type="button" id="hmEdit" class="${E ? 'done' : ''}">${E ? '完成' : '編輯'}</button></div>
     ${E ? '<div class="hm-tip">按住圖示拖到想放的位置。拖到最上面三格就會變大顆，原本那顆會換下來。</div>' : ''}
     <div class="hm-big" data-z="big">${L.big.map(id => homeItem(id)).join('')}</div>
-    ${L.groups.map((g, i) => !E && !g.ids.length ? '' : `${E ? `<input class="nm" data-i="${i}" value="${esc(g.t)}" maxlength="12" placeholder="這一組的名稱" aria-label="這一組的名稱">` : g.t ? `<h2>${esc(g.t)}</h2>` : '<h2></h2>'}
-      <div class="hm-g" data-z="${i}">${g.ids.map(id => homeItem(id, E && '收起')).join('')}${E ? '<div class="hint">拖圖示到這裡</div>' : ''}</div>`).join('')}
+    <div class="hm-secs">${L.groups.map((g, i) => !E && !g.ids.length ? '' : `<section>${E ? `<input class="nm" data-i="${i}" value="${esc(g.t)}" maxlength="12" placeholder="這一組的名稱" aria-label="這一組的名稱">` : g.t ? `<h2>${esc(g.t)}</h2>` : '<h2></h2>'}
+      <div class="hm-g" data-z="${i}">${g.ids.map(id => homeItem(id, E && '收起')).join('')}${E ? '<div class="hint">拖圖示到這裡</div>' : ''}</div></section>`).join('')}</div>
     ${E ? `<h2>收起來的（首頁不會顯示）</h2><div class="hm-g hm-off" data-z="off">${L.off.map(id => homeItem(id, '放回')).join('')}<div class="hint">沒有收起來的功能</div></div>
-      <div class="hm-act"><button type="button" class="btn gray" id="hmAdd">新增一組</button><button type="button" class="btn gray" id="hmReset">恢復原本排法</button></div>` : ''}
+      <div class="hm-act"><button type="button" class="btn gray" id="hmAdd">新增一組</button><button type="button" class="btn gray" id="hmReset">恢復原本排法</button></div>` : phone() ? '' : '<div class="card" id="ptCard"><h2>換機油集點</h2><div class="hint">讀取中…</div></div>'}
   </div>`;
+  if ($('#ptCard')) ptCardLoad();
   $('#hmEdit').onclick = () => {
     if (homeEdit) { const l = homeLoad(); l.groups = l.groups.filter(g => g.ids.length); if (lsGet(HOME_KEY, '')) homeSave(l); toast('排好了'); }
     homeEdit = !homeEdit; viewHome(); window.scrollTo(0, 0);
@@ -1882,7 +1872,6 @@ function homeOpen(t) {
   go(t === 'pick' || t === 'sales' ? 'shopee' : t);
 }
 function homeFirst() {
-  if (!phone()) return false;
   if (new URLSearchParams(location.search).get('tab') || /[?&](code|liffClientId)=/.test(location.search)) return false;
   let t = null; try { t = sessionStorage.getItem('ledgerTab'); } catch (e) {}
   return !t || t === 'home';
@@ -1899,8 +1888,8 @@ async function homeBadges() {
   } catch (e) {}
 }
 $('#backHome').onclick = () => { go('home'); homeBadges(); };
-// 手機的「上一頁」：從記帳等頁面回到所有功能，不會直接離開
-addEventListener('popstate', () => { if (phone() && !location.hash && tab !== 'home') { go('home'); homeBadges(); } });
+// 瀏覽器的「上一頁」：從記帳等頁面回到所有功能，不會直接離開
+addEventListener('popstate', () => { if (!location.hash && tab !== 'home') { go('home'); homeBadges(); } });
 
 /* ================= 切換 ================= */
 const TITLES = {
@@ -1909,7 +1898,6 @@ const TITLES = {
   tx:     ['店面記帳', '照手寫單填每日營收，其他收支另外記。'],
   bill:   ['廠商帳款', '月結帳、現金貨款與付款進度。'],
   ai:     ['AI 客服', '客人對話、轉真人、待補問題、公告、知識庫。'],
-  more:   ['更多功能', '集點狀況、店務系統、商城、預約等所有後台工具。'],
   shopee: ['蝦皮', '8 個賣場的營收與趨勢，月底匯入訂單報表。']
 };
 /* 電腦版兩欄：把內容區高度設成剛好一個畫面，左右才能分開捲 */
@@ -1934,17 +1922,17 @@ function go(t) {
   $('#subtitle').textContent = TITLES[t][1];
   $('#crumb').textContent = TITLES[t][0];
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  $('#view').className = (t === 'sum' || t === 'shopee' || t === 'more') ? 'grid' : (t === 'tx' || t === 'bill') ? 'cols' : '';
-  $('#month').style.visibility = t === 'more' ? 'hidden' : 'visible';
+  $('#view').className = (t === 'sum' || t === 'shopee') ? 'grid' : (t === 'tx' || t === 'bill') ? 'cols' : '';
+  $('#month').style.visibility = 'visible';
   document.querySelector('main.wrap > .head').style.display = t === 'ai' ? 'none' : '';
-  const fn = ({ sum: viewSum, tx: viewTx, bill: viewBill, shopee: viewShopee, more: viewMore, ai: viewAi, home: viewHome })[t];
+  const fn = ({ sum: viewSum, tx: viewTx, bill: viewBill, shopee: viewShopee, ai: viewAi, home: viewHome })[t];
   const needCfg = t === 'tx' || t === 'bill' || t === 'shopee';
   if (needCfg && cfgReady) loading();
   const p = (needCfg && cfgReady) ? cfgReady.then(() => { if (tab === t) return fn(); }, () => fn()) : fn();
   if (t === 'sum') Promise.resolve(p).then(pkSumAlert).then(aiSumAlert);
   window.scrollTo(0, 0);
 }
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => go(b.dataset.tab));
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { go(b.dataset.tab); if (b.dataset.tab === 'home') homeBadges(); });
 $('#month').onchange = () => go(tab);
 
 
@@ -1979,7 +1967,7 @@ function sharedTokenGet() {
 (async () => {
   $('#month').value = thisMonth();
   $('#todayLbl').textContent = today().replace(/-/g, '.');
-  if (homeFirst()) go('home');   // 手機：先開「所有功能」，登入在背景做，不用等
+  if (homeFirst()) go('home');   // 先開「所有功能」，登入在背景做，不用等
   try {
     await liff.init({ liffId: LIFF_ID });
     const shared = (!liff.isInClient() && !liff.isLoggedIn()) ? sharedTokenGet() : '';
@@ -2006,9 +1994,9 @@ function sharedTokenGet() {
     if (!startTab) { try { startTab = sessionStorage.getItem('ledgerTab'); } catch (e) {} }
     booted = true;
     if (homePending) { const it = homePending; homePending = null; homeOpen(it); }
-    else if (tab !== 'home') go(['sum','tx','bill','shopee','ai','more'].includes(startTab) ? startTab : phone() ? 'home' : 'sum');
+    else if (tab !== 'home') go(['sum','tx','bill','shopee','ai'].includes(startTab) ? startTab : 'home');
     syncKeys().catch(() => {}).then(() => { if (tab === 'home') homeBadges(); });
-    if (tab === 'home') homeBadges();
+    if (tab === 'home') { homeBadges(); if ($('#ptCard')) ptCardLoad(); }
     else if (pkKey && !pkData) pkLoad().catch(() => {});   // 先抓取件數量，下方「蝦皮」顯示紅點
   } catch (e) {
     if (tab === 'home') { toast('登入失敗，記帳類功能先不能用：' + e.message); return; }
