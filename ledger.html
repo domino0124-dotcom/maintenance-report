@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<script data-ver="ledger-9">
+<script data-ver="ledger-12">
 /* 自動更新：LINE 和 GitHub 會暫存舊頁面，打開時偷偷檢查有沒有新版，有就自動換成新版 */
 (function () {
   var me = document.currentScript.getAttribute('data-ver');
@@ -343,7 +343,7 @@
 
 <div class="toast" id="toast"></div>
 
-<div id="verTag" style="text-align:center;font-size:11px;color:#9aa0ab;opacity:.7;padding:8px 0 calc(90px + env(safe-area-inset-bottom))">ledger v9</div>
+<div id="verTag" style="text-align:center;font-size:11px;color:#9aa0ab;opacity:.7;padding:8px 0 calc(90px + env(safe-area-inset-bottom))">ledger v12</div>
 <script>
 /* ====== 設定（部署前填好）====== */
 const LIFF_ID = '2010744078-JVmXBk98';
@@ -1648,7 +1648,7 @@ const MORE_SECTIONS = [
     { icon: '🎟️', name: '集點後台', note: '會員・加點・兌換', url: '#points', hot: true } ] },
   { title: '店務系統', items: [
     { icon: '⚡', name: '快速補登', note: '維修／銷售補登', url: 'http://wadegp.magicyuki.com:8080/M_P_invoice/invoice_fast.html', hot: true },
-    { icon: '🖥️', name: '完整系統', note: '店務系統首頁', url: 'http://wadegp.magicyuki.com:8080/' } ] },
+    { icon: '🖥️', name: 'POS系統', note: '店務系統首頁', url: 'http://wadegp.magicyuki.com:8080/' } ] },
   { title: '線上預約', items: [
     { icon: '📅', name: '預約後台（我的）', note: '有「我的行程」・A 電腦／手機', url: 'https://domino0124-dotcom.github.io/maintenance-report/booking-admin.html?tab=sched' },
     { icon: '🖥️', name: '預約後台（店裡）', note: '隱藏我的行程・B 電腦', url: 'https://domino0124-dotcom.github.io/maintenance-report/booking-admin.html?tab=nosched' },
@@ -1755,14 +1755,14 @@ const HOME_ITEMS = {
   sched:    ['plan',   '我的行程',   GH + 'maintenance-report/booking-admin.html?tab=sched'],
   fast:     ['bolt',   '快速補登',   POS + 'M_P_invoice/invoice_fast.html'],
   majorask: ['form',   '保養預約單', GH + 'maintenance-report/大保養確認單.html'],
-  shoporder:['cart',   '商城訂單',   GH + 'shop/admin.html?tab=o'],
+  shoporder:['cart',   '商城後台',   GH + 'shop/admin.html?tab=o'],
   pickup:   ['truck',  '蝦皮取件',   'tab:pick'],
   goods:    ['box',    '拿貨登記',   'https://liff.line.me/2010744078-pPtHEWpP'],
   order:    ['order',  '訂購訂單',   POS + 'M_P_invoice/order_fast.html'],
   price:    ['tag',    '廠商價目',   GH + 'maintenance-report/price.html'],
   sym:      ['moto',   '機車報價',   GH + 'maintenance-report/sym-quote.html'],
   exhaust:  ['shield', '驗車文件',   GH + 'maintenance-report/exhaust-doc.html'],
-  pos:      ['pc',     '完整系統',   POS],
+  pos:      ['pc',     'POS系統',    POS],
   ai:       ['bot',    'AI 客服',    'tab:ai'],
   linechat: ['chat',   'LINE 聊天',  'https://chat.line.biz/'],
   lineoa:   ['gear',   'LINE 後台',  'https://manager.line.biz/'],
@@ -1779,13 +1779,13 @@ const HOME_ITEMS = {
 const HOME_DEFAULT = {
   big: ['quote', 'major', 'points'],
   groups: [
-    { t: '預約・店務', ids: ['booking', 'sched', 'fast', 'majorask'] },
-    { t: '訂單・拿貨', ids: ['shoporder', 'pickup', 'goods', 'order'] },
-    { t: '報價・文件', ids: ['price', 'sym', 'exhaust', 'pos'] },
-    { t: '客服・商城', ids: ['ai', 'linechat', 'lineoa', 'shop'] },
+    { t: '預約・客服', ids: ['booking', 'sched', 'majorask', 'ai'] },
+    { t: '商城・店務', ids: ['shoporder', 'shop', 'fast', 'pos'] },
+    { t: '訂單・拿貨', ids: ['pickup', 'goods', 'order'] },
+    { t: '報價・文件', ids: ['price', 'sym', 'exhaust'] },
     { t: '帳務', ids: ['sum', 'tx', 'bill', 'sales'] }
   ],
-  off: ['custbook', 'poster', 'oldquote', 'clock']
+  off: ['linechat', 'lineoa', 'custbook', 'poster', 'oldquote', 'clock']
 };
 const HOME_KEY = 'homeLayout1';
 const phone = () => window.innerWidth < 900;
@@ -1948,6 +1948,24 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => go(b.da
 $('#month').onchange = () => go(tab);
 
 
+/* ================= 後台免記密碼 =================
+   這裡用 LINE 登入確認是店長後，跟 GAS（程式碼.gs v14）拿各後台的密碼存在這台裝置，
+   預約、AI 客服、商城、取件、廠商價目、驗車文件打開就會自動登入。GAS 還沒更新時什麼都不會變 */
+async function syncKeys() {
+  const res = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ keys_action: 'sync', idToken, web: { price: lsGet('wade_price_pw', ''), stamp: lsGet('wade_stamp_pw', '') } }) }).then(r => r.json());
+  if (!res || !res.ok || !res.keys) return;
+  const k = res.keys, put = (key, v) => { if (v && lsGet(key, '') !== v) lsSet(key, v); };
+  put('wade_ai_admin_pw', k.ai);
+  put('shopee_pickup_key', k.pickup);
+  if (k.pickup && !pkKey) pkKey = k.pickup;
+  if (k.shop) put('wade_admin_pw', JSON.stringify(k.shop));
+  put('wade_price_pw', k.price);
+  put('wade_stamp_pw', k.stamp);
+  // 預約後台：有記住的密碼時，登入過期它會自己重新登入
+  if (k.booking) { put('bk_alert_pw', k.booking); if (!lsGet('wade_admin_token', '')) lsSet('wade_admin_token', 'auto'); }
+}
+
 // ── 店務帳／集點後台共用登入（同一個 LINE 登入頻道），電腦上不用每個頁面都重登 ──
 const SHARED_TOKEN_KEY = 'wade_shared_idtoken';
 function sharedTokenSave(t) {
@@ -1989,6 +2007,7 @@ function sharedTokenGet() {
     booted = true;
     if (homePending) { const it = homePending; homePending = null; homeOpen(it); }
     else if (tab !== 'home') go(['sum','tx','bill','shopee','ai','more'].includes(startTab) ? startTab : phone() ? 'home' : 'sum');
+    syncKeys().catch(() => {}).then(() => { if (tab === 'home') homeBadges(); });
     if (tab === 'home') homeBadges();
     else if (pkKey && !pkData) pkLoad().catch(() => {});   // 先抓取件數量，下方「蝦皮」顯示紅點
   } catch (e) {
