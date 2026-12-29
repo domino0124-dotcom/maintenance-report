@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<script data-ver="ledger-13">
+<script data-ver="ledger-14">
 /* 自動更新：LINE 和 GitHub 會暫存舊頁面，打開時偷偷檢查有沒有新版，有就自動換成新版 */
 (function () {
   var me = document.currentScript.getAttribute('data-ver');
@@ -331,6 +331,28 @@
     #verTag{padding-bottom:12px !important}
     .toast{bottom:calc(32px + env(safe-area-inset-bottom))}
   }
+  /* ===== 輪胎庫存 ===== */
+  .ti-bar{position:sticky;top:57px;z-index:3;background:var(--bg);margin:0 -16px 10px;padding:8px 16px 10px}
+  .ti-row{display:flex;gap:8px;align-items:center}
+  .ti-row input{flex:1;min-width:0}
+  .ti-f{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .ti-f .chip{padding:8px 14px}
+  #tiSt{margin-left:auto;font-size:14px;color:var(--sub);background:none;border:0;padding:8px 0;font-weight:600}
+  #tiSt.ok{color:var(--ok)} #tiSt.bad{color:var(--red);text-decoration:underline}
+  .ti-list .card{padding:14px 16px 6px;break-inside:avoid}
+  .ti-list .card h2{margin-bottom:4px}
+  .ti-list .card h2 small{font-size:13px;color:var(--sub);font-weight:600}
+  .ti{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .ti:last-child{border-bottom:0}
+  .ti .n{flex:1;min-width:0;font-size:17px;font-weight:600}
+  .ti.zero .n{color:var(--sub);font-weight:500}
+  .ti button.pm{width:44px;height:44px;flex:none;border:0;border-radius:12px;background:#eceef2;font-size:22px;font-weight:700;line-height:1;touch-action:manipulation}
+  .ti input{width:64px;height:44px;flex:none;padding:0;text-align:center;font-size:20px;font-weight:800;border-radius:12px}
+  .ti.zero input{color:var(--red)}
+  .ti.wait input{border-color:#f59e0b} .ti.saved input{border-color:var(--ok)} .ti.bad input{border-color:var(--red);background:var(--red-soft)}
+  .ti .rm{border:0;border-radius:10px;background:var(--red-soft);color:var(--red);font-size:15px;font-weight:700;padding:11px 14px;flex:none}
+  .ti .rm.sure{background:var(--red);color:#fff}
+  @media (min-width:900px){ .ti-list{columns:3;column-gap:14px} .ti-bar{top:58px;margin:0 0 12px;padding:8px 0 10px} }
   html,body{overscroll-behavior-y:none}
 </style>
 </head>
@@ -358,7 +380,7 @@
 
 <div class="toast" id="toast"></div>
 
-<div id="verTag" style="text-align:center;font-size:11px;color:#9aa0ab;opacity:.7;padding:8px 0 calc(90px + env(safe-area-inset-bottom))">ledger v13</div>
+<div id="verTag" style="text-align:center;font-size:11px;color:#9aa0ab;opacity:.7;padding:8px 0 calc(90px + env(safe-area-inset-bottom))">ledger v14</div>
 <script>
 /* ====== 設定（部署前填好）====== */
 const LIFF_ID = '2010744078-JVmXBk98';
@@ -1707,6 +1729,7 @@ const HOME_ICONS = {
   cart: '<path d="M3 4h2.2l2.3 11h10.3L20 7H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>',
   truck: '<path d="M3 6.500h10.500v10H3zM13.5 10h4l3 3.200v3.300h-7z"/><circle cx="7.5" cy="17.5" r="1.9" fill="#fff"/><circle cx="16.5" cy="17.5" r="1.9" fill="#fff"/>',
   box: '<path d="M20.5 8 12 3.5 3.5 8v8.500L12 21l8.5-4.500V8Z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.500V21"/>',
+  tire: '<circle cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="4.2"/><path d="M12 3.200v4.600M12 16.200v4.600M3.200 12h4.600M16.200 12h4.600"/>',
   order: '<path d="M6 7.500h12l1 13H5l1-13Z"/><path d="M9 10V6.500a3 3 0 0 1 6 0V10M12 13v4M10 15h4"/>',
   tag: '<path d="M12.5 3.500H20.500v8L12 20a1.7 1.7 0 0 1-2.4 0L4 14.400A1.7 1.7 0 0 1 4 12l8.5-8.500Z"/><path d="M16.5 7.500h.01" stroke-width="2.8"/>',
   moto: '<circle cx="6" cy="17" r="2.8"/><circle cx="18" cy="17" r="2.8"/><path d="M8.8 17h6.400c0-3 1-4.5 2.3-5.200L15.5 5.500H13M3.5 13c1-1.5 3-2 5-2h3l2 3"/>',
@@ -1725,6 +1748,137 @@ const HOME_ICONS = {
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>'
 };
 
+/* ================= 輪胎庫存 =================
+   GAS：程式碼.gs v15 的 invApi_。改了 0.8 秒後自動存；沒存到的會留在這台裝置，下次打開再送 */
+let tiItems = null, tiWant = {}, tiTimer = 0, tiBusy = false, tiQ = '', tiF = 'all', tiDel = false, tiErr = '';
+const TI_PEND = 'tirePend', TI_MAX = 9999;
+async function tiApi(op, extra = {}) {
+  const txt = await (await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ inv_action: op, idToken, ...extra }) })).text();
+  let j; try { j = JSON.parse(txt); } catch (e) { throw new Error('GAS 沒有回應正確資料，請再試一次'); }
+  if (!j.ok) throw new Error(/未知的表單/.test(j.error) ? '「程式碼.gs」還沒更新到 v15，請先貼上並部署新版本' : j.error || '發生錯誤');
+  return j;
+}
+const tiQty = x => x.id in tiWant ? tiWant[x.id] : x.qty;
+function tiKeep() { if (Object.keys(tiWant).length) lsSet(TI_PEND, JSON.stringify({ at: Date.now(), w: tiWant })); else try { localStorage.removeItem(TI_PEND); } catch (e) {} }
+async function viewTire() {
+  if (tiItems) tiRender(); else loading();
+  if (!Object.keys(tiWant).length) try {
+    const p = JSON.parse(lsGet(TI_PEND, 'null'));
+    if (p && p.w && Date.now() - p.at < 12 * 3600e3) tiWant = p.w;
+  } catch (e) {}
+  try {
+    const j = await tiApi('list');
+    const first = !tiItems; tiItems = j.items;
+    if (tab !== 'tire') return;
+    if (first || !document.querySelector('.ti-list')) tiRender(); else if (!tiTyping()) tiList();
+    if (Object.keys(tiWant).length) { toast('把上次沒存到的數量補存'); tiSave(); }
+  } catch (e) { if (tab !== 'tire') return; if (!tiItems) fail(e); else { tiErr = e.message; tiState(); } }
+}
+const tiTyping = () => !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.ti'));
+function tiRender() {
+  $('#view').innerHTML = `<div class="ti-bar">
+      <div class="ti-row"><input id="tiQ" type="search" placeholder="找品牌或尺寸，如 天使、120/70" value="${esc(tiQ)}" aria-label="找品牌或尺寸" autocomplete="off"><button class="btn main" id="tiAdd" type="button">新增</button></div>
+      <div class="ti-f">${[['all', '全部'], ['has', '有貨'], ['zero', '沒貨']].map(f => `<button type="button" class="chip" data-f="${f[0]}">${f[1]}</button>`).join('')}<button type="button" class="chip" id="tiDel">刪除</button><button type="button" id="tiSt" aria-live="polite"></button></div>
+    </div><div id="tiForm"></div><div class="ti-list"></div>`;
+  $('#tiQ').oninput = e => { tiQ = e.target.value; tiList(); };
+  document.querySelectorAll('.ti-f [data-f]').forEach(b => b.onclick = () => { tiF = b.dataset.f; tiList(); });
+  $('#tiDel').onclick = () => { tiDel = !tiDel; tiList(); };
+  $('#tiAdd').onclick = tiAddForm;
+  $('#tiSt').onclick = () => { if (!tiErr) return; if (/登入/.test(tiErr)) { tiKeep(); location.reload(); } else { tiErr = ''; if (Object.keys(tiWant).length) tiSave(); else viewTire(); } };
+  tiList();
+}
+function tiList() {
+  const box = document.querySelector('.ti-list'); if (!box) return;
+  document.querySelectorAll('.ti-f [data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === tiF));
+  $('#tiDel').classList.toggle('on', tiDel); $('#tiDel').textContent = tiDel ? '刪完了' : '刪除';
+  const words = tiQ.toLowerCase().split(/\s+/).filter(Boolean), g = new Map();
+  tiItems.forEach(x => {
+    const s = (x.brand + ' ' + x.spec).toLowerCase(), q = tiQty(x);
+    if (!words.every(w => s.includes(w)) || (tiF === 'has' && !q) || (tiF === 'zero' && q)) return;
+    if (!g.has(x.brand)) g.set(x.brand, []); g.get(x.brand).push(x);
+  });
+  box.innerHTML = [...g].map(([b, xs]) => `<div class="card" data-b="${esc(b)}"><h2>${esc(b)}<small></small></h2>${xs.map(x => `<div class="ti" data-id="${esc(x.id)}"><div class="n">${esc(x.spec)}</div>${tiDel
+    ? `<b>${tiQty(x)} 條</b><button type="button" class="rm">刪除</button>`
+    : `<button type="button" class="pm" data-d="-1" aria-label="減 1">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" value="${tiQty(x)}" aria-label="${esc(b + ' ' + x.spec)} 數量"><button type="button" class="pm" data-d="1" aria-label="加 1">＋</button>`}</div>`).join('')}</div>`).join('') || '<div class="center">沒有符合的輪胎</div>';
+  box.onclick = e => {
+    const el = e.target.closest('.ti'); if (!el) return;
+    if (e.target.closest('.pm')) { const i = el.querySelector('input'); tiSet(el, Math.min(TI_MAX, Math.max(0, tiQty(tiItems.find(x => x.id === el.dataset.id)) + +e.target.closest('.pm').dataset.d))); i.value = tiWant[el.dataset.id]; }
+    const rm = e.target.closest('.rm');
+    if (rm) {
+      if (rm.classList.contains('sure')) return tiRemove(el, rm);
+      rm.classList.add('sure'); rm.textContent = '確定刪除'; setTimeout(() => { if (!rm.disabled) { rm.classList.remove('sure'); rm.textContent = '刪除'; } }, 4000);
+    }
+  };
+  box.querySelectorAll('.ti input').forEach(i => {
+    const el = i.closest('.ti');
+    // 點進去整個選起來，直接打就會蓋掉；已經開始打字就不要再選
+    i.onfocus = () => { i.typed = false; i.select(); setTimeout(() => { if (!i.typed && document.activeElement === i) i.select(); }, 0); };
+    // 全形數字也可以；清空還沒打新數字時先不存
+    i.oninput = () => { i.typed = true; const v = i.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/\D/g, ''); if (v !== i.value) i.value = v; if (v) tiSet(el, +v); else tiUnset(el); };
+    i.onblur = () => { i.value = tiQty(tiItems.find(x => x.id === el.dataset.id) || { id: el.dataset.id, qty: 0 }); };
+    i.onkeydown = e => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); const a = [...box.querySelectorAll('.ti input')], n = a[a.indexOf(i) + 1]; if (n) n.focus(); else i.blur(); };
+  });
+  tiPaint();
+}
+function tiSet(el, v) { tiWant[el.dataset.id] = v; el.classList.remove('saved'); tiKeep(); tiPaint(); clearTimeout(tiTimer); tiTimer = setTimeout(tiSave, 800); }
+function tiUnset(el) { delete tiWant[el.dataset.id]; tiKeep(); tiPaint(); }
+// 只更新顏色和合計，不重畫，打字才不會被打斷
+function tiPaint() {
+  document.querySelectorAll('.ti').forEach(el => {
+    const x = tiItems.find(y => y.id === el.dataset.id); if (!x) return;
+    el.classList.toggle('zero', !tiQty(x));
+    el.classList.toggle('wait', x.id in tiWant && !tiErr); el.classList.toggle('bad', x.id in tiWant && !!tiErr);
+  });
+  document.querySelectorAll('.ti-list .card').forEach(c => { c.querySelector('h2 small').textContent = tiItems.filter(x => x.brand === c.dataset.b).reduce((s, x) => s + tiQty(x), 0) + ' 條'; });
+  tiState();
+}
+function tiState() {
+  const s = $('#tiSt'); if (!s) return;
+  const n = Object.keys(tiWant).length;
+  s.className = tiErr ? 'bad' : '';
+  s.textContent = tiErr ? (/登入/.test(tiErr) ? '登入過期，按這裡重新登入' : (n ? '沒存到' : '沒更新到') + '，按這裡重試') : n || tiBusy ? '存檔中…' : `共 ${tiItems.reduce((a, x) => a + x.qty, 0)} 條`;
+}
+async function tiSave() {
+  clearTimeout(tiTimer);
+  if (tiBusy) return;                       // 上一批還在存，存完會接著存
+  const send = { ...tiWant }, ids = Object.keys(send); if (!ids.length) return;
+  tiBusy = true; tiErr = ''; tiPaint();
+  try {
+    const j = await tiApi('save', { items: ids.map(id => ({ id, qty: send[id] })) });
+    tiItems = j.items;
+    ids.forEach(id => { if (tiWant[id] === send[id]) delete tiWant[id]; });
+    Object.keys(tiWant).forEach(id => { if (!tiItems.some(x => x.id === id)) delete tiWant[id]; });
+    tiKeep(); tiBusy = false;
+    ids.forEach(id => { const el = document.querySelector(`.ti[data-id="${CSS.escape(id)}"]`); if (el && !(id in tiWant)) { el.classList.add('saved'); setTimeout(() => el.classList.remove('saved'), 1500); } });
+    if ((j.missing || []).length) { toast('有品項已經被刪掉，沒有存'); if (!tiTyping()) tiList(); }
+    if (tab === 'tire') { tiPaint(); const s = $('#tiSt'); if (s && !Object.keys(tiWant).length) { s.className = 'ok'; s.textContent = '✓ 已存'; setTimeout(() => { if (!tiErr) tiState(); }, 1800); } }
+    if (Object.keys(tiWant).length) tiSave();
+  } catch (e) { tiBusy = false; tiErr = e.message || '連線失敗'; if (tab === 'tire') tiPaint(); toast('⚠️ 沒存到：' + (e.message === 'Failed to fetch' ? '網路不通' : e.message)); }
+}
+async function tiRemove(el, b) {
+  const x = tiItems.find(y => y.id === el.dataset.id); b.disabled = true; b.textContent = '刪除中…';
+  try { const j = await tiApi('remove', { id: x.id, brand: x.brand, spec: x.spec }); tiItems = j.items; delete tiWant[x.id]; tiKeep(); toast(`已刪除 ${x.brand} ${x.spec}`); tiList(); }
+  catch (e) { toast('⚠️ 沒刪掉：' + e.message); tiList(); }
+}
+function tiAddForm() {
+  const f = $('#tiForm'); if (f.innerHTML) { f.innerHTML = ''; return; }
+  f.innerHTML = `<div class="card"><h2>新增規格</h2>
+    <label for="tiB">品牌／型號（可以選現有的，也可以打新的）</label><input id="tiB" list="tiBs" maxlength="30" autocomplete="off"><datalist id="tiBs">${[...new Set(tiItems.map(x => x.brand))].map(b => `<option value="${esc(b)}">`).join('')}</datalist>
+    <div class="row2"><div><label for="tiS">規格</label><input id="tiS" maxlength="30" placeholder="120/70-12" autocomplete="off"></div><div><label for="tiN">數量</label><input id="tiN" inputmode="numeric" maxlength="4" value="0"></div></div>
+    <button type="button" class="btn main block" id="tiGo">新增</button></div>`;
+  window.scrollTo(0, 0); $('#tiB').focus();
+  $('#tiGo').onclick = async () => {
+    const b = $('#tiGo'), brand = $('#tiB').value.trim(), spec = $('#tiS').value.trim();
+    if (!brand || !spec) return toast('品牌和規格都要填');
+    b.disabled = true; b.textContent = '新增中…';
+    try { const j = await tiApi('add', { brand, spec, qty: $('#tiN').value.trim() || 0 }); tiItems = j.items; toast(`已新增 ${brand} ${spec}`); if ($('#tiS')) { $('#tiS').value = ''; $('#tiN').value = '0'; $('#tiS').focus(); } tiList(); }
+    catch (e) { toast('⚠️ ' + e.message); }
+    b.disabled = false; b.textContent = '新增';
+  };
+}
+addEventListener('pagehide', tiKeep);
+
 /* ================= 手機首頁：所有功能（可自己排位置） ================= */
 const GH = 'https://domino0124-dotcom.github.io/', POS = 'http://wadegp.magicyuki.com:8080/';
 // 每個功能：[圖示, 名稱, 網址]；網址用「tab:」開頭＝開店務帳自己的頁面
@@ -1741,6 +1895,7 @@ const HOME_ITEMS = {
   pickup:   ['truck',  '蝦皮取件',   'tab:pick'],
   goods:    ['box',    '拿貨登記',   'https://liff.line.me/2010744078-pPtHEWpP'],
   order:    ['order',  '訂購訂單',   POS + 'M_P_invoice/order_fast.html'],
+  tire:     ['tire',   '輪胎庫存',   'tab:tire'],
   price:    ['tag',    '廠商價目',   GH + 'maintenance-report/price.html'],
   sym:      ['moto',   '機車報價',   GH + 'maintenance-report/sym-quote.html'],
   exhaust:  ['shield', '驗車文件',   GH + 'maintenance-report/exhaust-doc.html'],
@@ -1764,7 +1919,7 @@ const HOME_DEFAULT = {
   groups: [
     { t: '預約・客服', ids: ['booking', 'sched', 'majorask', 'ai'] },
     { t: '商城・店務', ids: ['shoporder', 'shop', 'fast', 'pos'] },
-    { t: '訂單・拿貨', ids: ['pickup', 'goods', 'order'] },
+    { t: '訂單・拿貨', ids: ['pickup', 'goods', 'order', 'tire'] },
     { t: '報價・文件', ids: ['price', 'sym', 'exhaust'] },
     { t: '帳務', ids: ['sum', 'tx', 'bill', 'sales'] }
   ],
@@ -1898,6 +2053,7 @@ const TITLES = {
   tx:     ['店面記帳', '照手寫單填每日營收，其他收支另外記。'],
   bill:   ['廠商帳款', '月結帳、現金貨款與付款進度。'],
   ai:     ['AI 客服', '客人對話、轉真人、待補問題、公告、知識庫。'],
+  tire:   ['輪胎庫存', '點數字直接輸入，會自動存檔。'],
   shopee: ['蝦皮', '8 個賣場的營收與趨勢，月底匯入訂單報表。']
 };
 /* 電腦版兩欄：把內容區高度設成剛好一個畫面，左右才能分開捲 */
@@ -1924,8 +2080,9 @@ function go(t) {
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $('#view').className = (t === 'sum' || t === 'shopee') ? 'grid' : (t === 'tx' || t === 'bill') ? 'cols' : '';
   $('#month').style.visibility = 'visible';
+  $('#month').style.display = t === 'tire' ? 'none' : '';
   document.querySelector('main.wrap > .head').style.display = t === 'ai' ? 'none' : '';
-  const fn = ({ sum: viewSum, tx: viewTx, bill: viewBill, shopee: viewShopee, ai: viewAi, home: viewHome })[t];
+  const fn = ({ sum: viewSum, tx: viewTx, bill: viewBill, shopee: viewShopee, ai: viewAi, home: viewHome, tire: viewTire })[t];
   const needCfg = t === 'tx' || t === 'bill' || t === 'shopee';
   if (needCfg && cfgReady) loading();
   const p = (needCfg && cfgReady) ? cfgReady.then(() => { if (tab === t) return fn(); }, () => fn()) : fn();
@@ -1994,7 +2151,7 @@ function sharedTokenGet() {
     if (!startTab) { try { startTab = sessionStorage.getItem('ledgerTab'); } catch (e) {} }
     booted = true;
     if (homePending) { const it = homePending; homePending = null; homeOpen(it); }
-    else if (tab !== 'home') go(['sum','tx','bill','shopee','ai'].includes(startTab) ? startTab : 'home');
+    else if (tab !== 'home') go(['sum','tx','bill','shopee','ai','tire'].includes(startTab) ? startTab : 'home');
     syncKeys().catch(() => {}).then(() => { if (tab === 'home') homeBadges(); });
     if (tab === 'home') { homeBadges(); if ($('#ptCard')) ptCardLoad(); }
     else if (pkKey && !pkData) pkLoad().catch(() => {});   // 先抓取件數量，下方「蝦皮」顯示紅點
