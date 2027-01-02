@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<script data-ver="points-12">
+<script data-ver="points-13">
 /* 自動更新：LINE 和 GitHub 會暫存舊頁面，打開時偷偷檢查有沒有新版，有就自動換成新版 */
 (function () {
   var me = document.currentScript.getAttribute('data-ver');
   if (/[?&](code|liffClientId|liffRedirectUri)=/.test(location.search)) return;   // LINE 登入中，不要打斷
+  if (/[?&](add|liff\.state)=/.test(location.search)) return;   // 掃牆上 QR 集點中，不要換頁（v13）
   try { var last = +sessionStorage.getItem('verChk') || 0; if (Date.now() - last < 20000) return; sessionStorage.setItem('verChk', Date.now()); } catch (e) {}
   fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
     var m = t.match(/data-ver="([^"]+)"/);
@@ -19,8 +20,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>韋德機車精品｜集點卡</title>
-<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- v13：這些不再擋住畫面，先連線、先顯示 -->
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script defer src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" onload="window.drawQr&&drawQr()"></script>
 <style>
   :root{
     --bg:#f2f3f6; --card:#fff; --ink:#151924; --ink2:#3b4252; --sub:#7a8191; --line:#e7e9ee; --line2:#d9dce3;
@@ -153,7 +157,7 @@
 </div></header>
 <div class="wrap" id="app"><div class="center">載入中…</div></div>
 <div class="toast" id="toast"></div>
-<div style="text-align:center;font-size:11px;color:#b0b5c0;padding:6px 0 16px">v12</div>
+<div style="text-align:center;font-size:11px;color:#b0b5c0;padding:6px 0 16px" id="ver">v13</div>
 
 <script>
 (()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');const el=document.getElementById('todayLbl');if(el)el.textContent=`${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())}`;})();
@@ -164,6 +168,7 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbzd7nyjqzMbGH1WUxBBNqbC
 
 let notice = null;
 let idToken = '', state = null, lastPoints = null, pollCount = 0;
+let rev = 0; // 每次集點、兌換、存資料就 +1，較早送出的自動更新晚回來時直接丟掉
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -269,7 +274,7 @@ function render() {
     </div>
   `;
 
-  new QRCode($('#qr'), { text: 'WADEPT:' + m.code, width: 190, height: 190, correctLevel: QRCode.CorrectLevel.M });
+  drawQr();
 
   $('#refresh').onclick = () => load(true);
   if ($('#prof').tagName === 'DETAILS') $('#prof').ontoggle = () => { profOpen = $('#prof').open; };
@@ -280,6 +285,63 @@ function render() {
   });
   startTicketClock();
   bindProfile(ps);
+}
+
+// QR 圖：元件還沒下載好就先空著，下載好會自動補畫
+function drawQr() {
+  const box = $('#qr'), code = (state && state.member.code) || previewCode;
+  if (!box || !code || typeof QRCode === 'undefined') return;
+  box.innerHTML = '';
+  new QRCode(box, { text: 'WADEPT:' + code, width: 190, height: 190, correctLevel: QRCode.CorrectLevel.M });
+}
+
+// ===== 先顯示上次的集點卡（v13）=====
+// 一打開就看得到卡片，不用對著「載入中」等；真正的點數回來後馬上換掉。
+// 只存在客人自己的手機裡，不存電話、兌換券；兌換按鈕也一定要等後台回覆才會出現。
+const SNAP_KEY = 'wadePointSnap';
+let previewCode = '';
+function saveSnap() {
+  try {
+    const m = state.member, sub = (liff.getDecodedIDToken() || {}).sub;
+    if (!sub) return;
+    localStorage.setItem(SNAP_KEY, JSON.stringify({ sub, goal: state.meta.goal, code: m.code, name: m.name || m.lineName, plate: m.plate, points: m.points }));
+  } catch (e) {}
+}
+function readSnap() { try { return JSON.parse(localStorage.getItem(SNAP_KEY)); } catch (e) { return null; } }
+function dropSnap() { try { localStorage.removeItem(SNAP_KEY); } catch (e) {} }
+const waitCard = scanning => `<div class="card notice warn"><div class="nt">${scanning ? '集點中…' : '更新點數中…'}</div>
+  <div class="nx">${scanning ? '請等出現「集點成功」再關掉' : '下面是上次的點數'}</div></div>`;
+function preview(scanning) {
+  const c = readSnap();
+  if (!c || !c.code || !(c.goal > 0)) {
+    if (scanning) $('#app').innerHTML = '<div class="center">集點中…</div>';
+    return;
+  }
+  previewCode = c.code;
+  const ps = platesOf(c);
+  $('#app').innerHTML = `${waitCard(scanning)}
+    <div class="card hero">
+      <small>韋德機車精品 · 換機油集點卡</small>
+      <h1>集點卡</h1>
+      <div class="who">${esc(c.name)}${ps.length ? '　' + esc(ps.join(' / ')) : ''}</div>
+      <div class="stamps">${Array.from({ length: c.goal }, (_, i) => `<div class="stamp ${i < c.points ? 'on' : ''}">${i < c.points ? '✓' : i + 1}</div>`).join('')}</div>
+      <div class="count"><b>${Number(c.points) || 0}</b> / ${Number(c.goal)} 點　·　上次的點數</div>
+    </div>
+    <div class="card"><h2>我的會員 QR</h2><div class="qrbox"><div id="qr"></div><div class="code">${esc(c.code)}</div></div></div>`;
+  drawQr();
+}
+
+// 後台回覆帶齊整張卡 → 直接畫，不用再問一次
+function applyCard(j) {
+  rev++;
+  state = { member: j.member, logs: j.logs, meta: j.meta, ticket: j.ticket || null };
+  lastPoints = j.member.points;
+  saveSnap(); render(); showTime(j.ms);
+}
+let timed = false;
+function showTime(ms) {   // 頁尾顯示這次花幾秒，覺得慢時截圖就看得出卡在哪
+  if (timed) return; timed = true;
+  const el = $('#ver'); if (el) el.textContent = `v13・${(performance.now() / 1000).toFixed(1)} 秒` + (ms >= 0 ? `（後台 ${(ms / 1000).toFixed(1)}）` : '');
 }
 
 // ===== 客人自助兌換 =====
@@ -318,7 +380,7 @@ function startTicketClock() {
 }
 async function selfRedeem(plate) {
   $('#app').innerHTML = '<div class="center">兌換中…</div>';
-  armed = null;
+  armed = null; rev++;
   try {
     const res = await fetch(GAS_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -328,7 +390,7 @@ async function selfRedeem(plate) {
       pendingKey = null; notice = null;
       lastPoints = res.member.points;
       state = Object.assign({}, state, { member: res.member, logs: res.logs, meta: res.meta, ticket: res.ticket });
-      render(); window.scrollTo(0, 0); toast('兌換完成！');
+      saveSnap(); render(); window.scrollTo(0, 0); toast('兌換完成！');
       return;
     }
     if (res.reason !== 'choose') pendingKey = null;
@@ -392,7 +454,7 @@ function bindProfile(ps) {
     const btn = $('#save'); const label = btn.textContent; btn.disabled = true; btn.textContent = '送出中…';
     try {
       const j = await api('saveProfile', { name: $('#fName').value, phone: $('#fPhone').value, plates, model });
-      state.member = j.member; profOpen = false; repCache = null;
+      rev++; state.member = j.member; saveSnap(); profOpen = false; repCache = null;
       if (profileMode) {
         // 用客人的名義在聊天室留一則訊息 → 聊天室就會出現，老闆可以直接回覆
         const m = j.member;
@@ -427,23 +489,31 @@ function platesOf(m) { return String(m.plate || '').split(',').filter(Boolean); 
 let pendingKey = null; // 從牆上 QR 進來、還沒完成集點
 let profileMode = false, profileDone = false, profileSent = false, profileMsg = '', profileErr = '';
 const OA_ID = '@wademoto'; // 韋德機車精品官方帳號 ID（自動傳送失敗時的備用按鈕用） // 從歡迎卡片「填寫車籍資料」進來
+// plate 不填也可以：只登記一台車後台會直接集，多台車會回 choose 讓客人選
 async function selfAdd(plate) {
-  $('#app').innerHTML = '<div class="center">集點中…</div>';
+  rev++;
+  if (state) $('#app').innerHTML = '<div class="center">集點中…</div>';   // 剛打開時保留先顯示的集點卡
+  let res = null;
   try {
-    const res = await fetch(GAS_URL, {
+    res = await fetch(GAS_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ pt_action: 'selfAdd', idToken, k: pendingKey, plate })
     }).then(r => r.json());
-    if (res.reason === 'choose' || res.reason === 'noplate') { await load(false); return; }
-    if (res.reason === 'full' && res.meta && res.meta.selfRedeem) { notice = null; await load(false); return; }
-    pendingKey = null;
-    notice = res.ok
-      ? { type: 'ok', title: `集點成功 +1`, text: `${res.plate}　目前 ${res.member.points} / ${res.meta.goal} 點${res.member.full ? '，已集滿可以兌換了！' : '，謝謝光臨！'}` }
-      : { type: res.reason === 'full' ? 'ok' : 'warn', title: res.reason === 'full' ? '已集滿 🎉' : '這次沒有加點', text: res.error || '請稍後再試' };
+    const ask = res.reason === 'choose' || res.reason === 'noplate';
+    const canRedeem = !res.ok && res.member && res.member.full && res.meta && res.meta.selfRedeem;
+    if (ask || canRedeem) notice = null;   // 保留 pendingKey：畫面會出現選車、填車牌或兌換按鈕
+    else if (!res.ok && !res.reason) notice = { type: 'warn', title: '這次沒有加點', text: '請再掃一次牆上的 QR' };
+    else {
+      pendingKey = null;
+      notice = res.ok
+        ? { type: 'ok', title: `集點成功 +1`, text: `${res.plate}　目前 ${res.member.points} / ${res.meta.goal} 點${res.member.full ? '，已集滿可以兌換了！' : '，謝謝光臨！'}` }
+        : { type: res.reason === 'full' ? 'ok' : 'warn', title: res.reason === 'full' ? '已集滿 🎉' : '這次沒有加點', text: res.error || '請稍後再試' };
+    }
   } catch (e) {
     notice = { type: 'warn', title: '集點失敗', text: '網路不穩，請再掃一次' };
   }
-  await load(false);
+  if (res && res.member && res.logs && res.meta && 'ticket' in res) return applyCard(res);   // v13：資料都帶回來了，不用再問
+  await load(false);   // 後台還是舊版、或剛剛失敗 → 照舊再讀一次
 }
 let profOpen = null; // 記住「我的資料」有沒有展開
 function editing() {
@@ -454,8 +524,10 @@ function editing() {
 }
 
 async function load(manual, auto) {
+  const at = rev;
   try {
     const j = await api('me');
+    if (auto && at !== rev) return;   // 等待期間客人已經集點或兌換，這份是舊的
     // 自動更新：點數沒變、或客人正在打字，就不要重畫畫面（不然鍵盤會跳掉）
     if (auto && state) {
       const same = j.member.points === state.member.points && j.member.redeemed === state.member.redeemed;
@@ -463,10 +535,10 @@ async function load(manual, auto) {
     }
     if (lastPoints !== null && j.member.points > lastPoints) toast('已加 1 點！');
     if (lastPoints !== null && j.member.points < lastPoints && j.member.redeemed > state.member.redeemed) toast('兌換完成！');
-    lastPoints = j.member.points;
-    state = j; render();
+    applyCard(j);
     if (manual) toast('已更新');
   } catch (e) {
+    if (auto && state) return;   // 背景更新失敗就下次再試，不要把集點卡或兌換券蓋掉
     $('#app').innerHTML = `<div class="err">${esc(e.message)}</div><button class="btn main block" onclick="location.reload()">重新載入</button>`;
   }
 }
@@ -501,8 +573,9 @@ function openInLineApp() {
   setTimeout(() => { location.href = url; }, 300);
 }
 
-(async () => {
+async function main() {
   try {
+    if (typeof liff === 'undefined') throw new Error('LINE 元件下載失敗，請檢查網路後重新開啟');
     await liff.init({ liffId: LIFF_ID });
     if (!liff.isLoggedIn()) {
       const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
@@ -520,6 +593,8 @@ function openInLineApp() {
     }
     try { sessionStorage.removeItem('reLogin'); } catch (e) {}
     idToken = liff.getIDToken();
+    const snap = readSnap();
+    if (snap && snap.sub !== dec?.sub) { dropSnap(); previewCode = ''; $('#app').innerHTML = '<div class="center">載入中…</div>'; }   // 換了 LINE 帳號，不顯示別人的卡
     const q = new URLSearchParams(location.search);
     if (q.get('p') === 'profile') {
       profileMode = true;
@@ -538,17 +613,18 @@ function openInLineApp() {
       history.replaceState(null, '', location.pathname);
       pendingKey = q.get('k') || '';
     }
-    await load(false);
-    if (pendingKey !== null && state) {
-      const ps = platesOf(state.member);
-      if (state.member.full) { /* 已集滿：畫面顯示「兌換」按鈕 */ }
-      else if (ps.length === 1) await selfAdd(ps[0]);   // 一台車：直接集
-      // 沒車牌 → 畫面先要求填車牌；多台車 → 畫面顯示選車
-    }
+    // v13：掃牆上 QR 直接集點，一次來回就好（以前要：讀卡 → 集點 → 再讀卡）
+    if (pendingKey !== null && !profileMode) await selfAdd();
+    else await load(false);
     if (!profileMode) startPoll();
   } catch (e) {
     $('#app').innerHTML = `<div class="err">開啟失敗：${esc(e.message)}<br>請從 LINE 的「集點卡」按鈕開啟。</div>`;
   }
+}
+(() => {
+  const raw = location.search + ' ' + (new URLSearchParams(location.search).get('liff.state') || '');
+  if (!/[?&]p=profile/.test(raw)) preview(/[?&]add=1/.test(raw));
+  document.addEventListener('DOMContentLoaded', main);   // LINE 元件（defer）這時一定已經載入
 })();
 </script>
 </body>
