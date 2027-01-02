@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<script data-ver="points-13">
+<script data-ver="points-14">
 /* 自動更新：LINE 和 GitHub 會暫存舊頁面，打開時偷偷檢查有沒有新版，有就自動換成新版 */
 (function () {
   var me = document.currentScript.getAttribute('data-ver');
   if (/[?&](code|liffClientId|liffRedirectUri)=/.test(location.search)) return;   // LINE 登入中，不要打斷
-  if (/[?&](add|liff\.state)=/.test(location.search)) return;   // 掃牆上 QR 集點中，不要換頁（v13）
+  if (/[?&](add|join|liff\.state)=/.test(location.search)) return;   // 掃牆上 QR 集點中、點家人邀請連結，不要換頁
   try { var last = +sessionStorage.getItem('verChk') || 0; if (Date.now() - last < 20000) return; sessionStorage.setItem('verChk', Date.now()); } catch (e) {}
   fetch(location.pathname + '?nocache=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
     var m = t.match(/data-ver="([^"]+)"/);
@@ -144,6 +144,37 @@
   .redeem{border:2px solid var(--ok);background:#fff}
   .redeem h2{color:var(--ok)}
   .btn.arm{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(217,54,62,.28)}
+  /* 家人共用（v14） */
+  .fam .row{display:flex;gap:10px;margin-top:14px}
+  .fam .row .btn{flex:1;padding:13px 8px}
+  .fmem{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
+  .fmem .av{width:34px;height:34px;flex:none;border-radius:50%;background:var(--brand-soft);color:var(--brand-2);display:flex;align-items:center;justify-content:center;font-weight:800}
+  .fmem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+  .fmem small{color:var(--sub);font-size:13px;font-weight:400;margin-left:6px}
+  .fmem button,.link{border:0;background:none;color:var(--sub);font-size:14px;text-decoration:underline;padding:8px}
+  .fmem button.arm,.link.arm{color:var(--red);font-weight:700}
+  .link{display:block;margin:10px auto 0}
+  a.btn{text-decoration:none}
+  .fcode{font-size:40px;font-weight:800;letter-spacing:8px;text-align:center;margin:6px 0;padding-left:8px}
+  .fin{font-size:30px !important;font-weight:800;letter-spacing:8px;text-align:center}
+  .step{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+  .step:last-child{border-bottom:0;padding-bottom:0}
+  .step .no{width:34px;height:34px;flex:none;border-radius:50%;background:var(--brand);color:#fff;font-size:18px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .step .bd{flex:1;min-width:0}
+  .step .by{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;margin-bottom:6px;background:var(--brand-soft);color:var(--brand-2)}
+  .step .by.b{background:var(--blue-soft);color:var(--blue)}
+  .step b.t{display:block;font-size:17px;line-height:1.45}
+  .step .mock{margin-top:10px;border-radius:12px;padding:11px;text-align:center;font-size:15px;font-weight:700;color:#fff;background:var(--brand)}
+  .step .mock.g{background:#06a94d} .step .mock.k{background:var(--ok)}
+  .qa{padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.6;color:var(--ink2)}
+  .qa:last-child{border-bottom:0;padding-bottom:0}
+  .qa b{display:block;color:var(--ink);font-size:16px}
+  .sum{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;margin:6px 0 14px;font-size:22px;color:var(--sub)}
+  .sum div{font-size:13px;color:var(--sub);min-width:0;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sum div b{display:block;font-size:34px;color:var(--ink);line-height:1.2}
+  .sum div.tot b{color:var(--brand)}
+  .perr .row{display:flex;gap:10px;margin-top:10px}
+  .perr .row .btn{flex:1;font-size:15px;padding:11px 8px}
   details summary{font-weight:800;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
   details summary::-webkit-details-marker{display:none}
   details summary::after{content:"＋";color:var(--sub);font-weight:500}
@@ -157,7 +188,7 @@
 </div></header>
 <div class="wrap" id="app"><div class="center">載入中…</div></div>
 <div class="toast" id="toast"></div>
-<div style="text-align:center;font-size:11px;color:#b0b5c0;padding:6px 0 16px" id="ver">v13</div>
+<div style="text-align:center;font-size:11px;color:#b0b5c0;padding:6px 0 16px" id="ver">v14</div>
 
 <script>
 (()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');const el=document.getElementById('todayLbl');if(el)el.textContent=`${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())}`;})();
@@ -182,11 +213,12 @@ async function api(action, extra = {}) {
     body: JSON.stringify({ pt_action: action, idToken, ...extra })
   });
   const j = await res.json();
-  if (!j.ok && j.error) throw new Error(j.error);
+  if (!j.ok && j.error) throw Object.assign(new Error(j.error), { reason: j.reason });
   return j;
 }
 
 function render() {
+  if (famView && !profileMode) return renderFam();
   const m = state.member, meta = state.meta;
   const stamps = Array.from({ length: meta.goal }, (_, i) =>
     `<div class="stamp ${i < m.points ? 'on' : ''}">${i < m.points ? '✓' : i + 1}</div>`).join('');
@@ -199,8 +231,8 @@ function render() {
         <input class="plate" data-i="0" value="${esc(ps[0] || '')}" placeholder="例如 NRR-9331" autocapitalize="characters" autocomplete="off" maxlength="9">
         <label>第二台車（選填）</label>
         <input class="plate sm" data-i="1" value="${esc(ps[1] || '')}" placeholder="有第二台車再填" autocapitalize="characters" autocomplete="off" maxlength="9">
-        <label>第三台車（選填）</label>
-        <input class="plate sm" data-i="2" value="${esc(ps[2] || '')}" placeholder="" autocapitalize="characters" autocomplete="off" maxlength="9">
+        ${Array.from({ length: Math.max(3, ps.length, (m.family || []).length && meta.family ? meta.family.plates : 0) - 2 }, (_, i) => `<label>第${'三四五六七八九十'[i] || i + 3}台車（選填）</label>
+        <input class="plate sm" data-i="${i + 2}" value="${esc(ps[i + 2] || '')}" placeholder="" autocapitalize="characters" autocomplete="off" maxlength="9">`).join('')}
         <div class="perr" id="plateErr"></div>
         <label>車種${profileMode ? ' <b style="color:var(--red)">*必填</b>' : '（選填）'}</label><input id="fModel" value="${esc(m.model || '')}" placeholder="例如 JET SL、FORCE 2.0、勁戰六代">
         <label>姓名${profileMode ? '' : '（選填）'}</label><input id="fName" value="${esc(m.name)}" placeholder="方便店家稱呼">
@@ -237,14 +269,15 @@ function render() {
       <div class="choose">${ps.map(p => `<button class="btn main" data-plate="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>` : ''}
     ${needPlate ? `<div class="card needplate"><h2>${pendingKey ? '集點前請先填車牌' : '請填寫車牌'}</h2>
       <div class="hint" style="margin-top:-6px">填好車牌，店家才知道是哪台車集的點，兌換時也比較快。</div>
-      <div id="prof" data-open="1">${fields()}</div></div>` : ''}
+      <div id="prof" data-open="1">${fields()}</div>
+      ${meta.family && meta.family.on && !(m.family || []).length ? '<button class="link" data-fam="join">家人已經在集點了？輸入家人給的邀請碼</button>' : ''}</div>` : ''}
     ${notice ? `<div class="card notice ${notice.type}"><div class="nt">${esc(notice.title)}</div><div class="nx">${esc(notice.text)}</div></div>` : ''}
     <div class="card hero">
       <small>韋德機車精品 · 換機油集點卡</small>
       <h1>${m.full ? '🎉 已集滿！' : '集點卡'}</h1>
       <div class="who">${esc(m.name || m.lineName)}${ps.length ? '　' + esc(ps.join(' / ')) : ''}</div>
       <div class="stamps">${stamps}</div>
-      <div class="count"><b>${m.points}</b> / ${meta.goal} 點　·　換機油一次集 1 點</div>
+      <div class="count"><b>${m.points}</b> / ${meta.goal} 點　·　${m.points > meta.goal ? `兌換後還有 ${m.points - meta.goal} 點` : '換機油一次集 1 點'}</div>
     </div>
 
     ${m.full ? `
@@ -254,6 +287,8 @@ function render() {
         ? '下次來店換機油時，<b>掃店內牆上的 QR</b>，就能自己按「兌換」，把兌換券給店家看一眼就好（營業時間內）。'
         : '下次來店換機油時，出示下方 QR 給店家，即可兌換。'}</div>
     </div>` : ''}
+
+    ${famCard(m, meta)}
 
     <div class="card">
       <h2>${m.full ? '兌換時出示給店家' : '我的會員 QR'}</h2>
@@ -284,6 +319,7 @@ function render() {
     selfRedeem(b.dataset.redeem);
   });
   startTicketClock();
+  bindFam();
   bindProfile(ps);
 }
 
@@ -341,7 +377,7 @@ function applyCard(j) {
 let timed = false;
 function showTime(ms) {   // 頁尾顯示這次花幾秒，覺得慢時截圖就看得出卡在哪
   if (timed) return; timed = true;
-  const el = $('#ver'); if (el) el.textContent = `v13・${(performance.now() / 1000).toFixed(1)} 秒` + (ms >= 0 ? `（後台 ${(ms / 1000).toFixed(1)}）` : '');
+  const el = $('#ver'); if (el) el.textContent = `v14・${(performance.now() / 1000).toFixed(1)} 秒` + (ms >= 0 ? `（後台 ${(ms / 1000).toFixed(1)}）` : '');
 }
 
 // ===== 客人自助兌換 =====
@@ -353,7 +389,7 @@ function redeemCard(ps) {
     ? `<button class="btn arm block" data-redeem="${esc(p)}">確定兌換${ps.length > 1 ? ' ' + esc(p) : ''}？再按一次</button>`
     : `<button class="btn ok block" data-redeem="${esc(p)}">${ps.length > 1 ? '🛵 ' + esc(p) + '　兌換' : '兌換 ' + esc(meta.reward)}</button>`;
   return `<div class="card redeem"><h2>🎉 可以兌換了</h2>
-    <div class="hint" style="margin-top:-4px">${ps.length > 1 ? '請選這次是哪台車換機油。' : ''}按下後會扣掉 ${meta.goal} 點，並跳出兌換券給店家看。</div>
+    <div class="hint" style="margin-top:-4px">${ps.length > 1 ? '請選這次是哪台車換機油。' : ''}按下後會扣掉 ${meta.goal} 點${m.points > meta.goal ? `（還會留 ${m.points - meta.goal} 點）` : ''}，並跳出兌換券給店家看。</div>
     ${ps.map(btn).join('')}</div>`;
 }
 function ticketCard() {
@@ -399,6 +435,122 @@ async function selfRedeem(plate) {
     notice = { type: 'warn', title: '兌換失敗', text: '網路不穩，請再按一次兌換' };
   }
   await load(false);
+}
+
+// ===== 家人共用一張集點卡（v14）=====
+let famView = null;      // null＝集點卡、'help'＝教學、'invite'＝邀請碼、'join'＝輸入邀請碼、'confirm'＝確認加入
+let famInfo = null, famErr = '', famArm = null, famBack = null;
+const famSig = m => (m.family || []).map(f => f.id).join();
+function famCard(m, meta) {
+  const f = m.family || [], on = meta.family && meta.family.on;
+  if (!meta.family || (!on && !f.length)) return '';   // 後台還是舊版 → 不顯示
+  if (!f.length) return `<div class="card fam"><h2>👨‍👩‍👧 和家人一起集點</h2>
+    <div class="hint">夫妻、家人用不同的 LINE，也可以共用這張卡，點數集在一起更快滿。</div>
+    <div class="row"><button class="btn ghost" data-fam="help">看教學</button><button class="btn main" data-fam="invite">邀請家人</button></div>
+    <button class="link" data-fam="join">我有家人給的邀請碼</button></div>`;
+  const me = f.find(x => x.me) || {}, owner = f.find(x => x.owner) || {};
+  return `<div class="card fam"><h2>👨‍👩‍👧 家人共用中</h2>
+    ${f.map(x => `<div class="fmem"><span class="av">${esc([...x.name][0] || '')}</span><span class="nm">${esc(x.name)}${x.me ? '<small>我</small>' : ''}${x.owner ? '<small>發起人</small>' : ''}</span>
+      ${me.owner && !x.owner ? `<button class="${famArm === x.id ? 'arm' : ''}" data-rm="${esc(x.id)}">${famArm === x.id ? '確定移除？再按一次' : '移除'}</button>` : ''}</div>`).join('')}
+    ${famArm ? `<div class="hint" style="margin-top:10px">${me.owner ? '移除後，點數留在這張卡，對方原本帶來的車牌會還給對方。' : `離開後，點數會留在 ${esc(owner.name)} 的卡，你的卡從 0 點開始，你帶來的車牌會跟你走。`}</div>` : ''}
+    <div class="row"><button class="btn ghost" data-fam="help">看教學</button>${me.owner && on && f.length < meta.family.max ? '<button class="btn main" data-fam="invite">再邀請家人</button>' : ''}</div>
+    ${me.owner ? '' : `<button class="link ${famArm === 'me' ? 'arm' : ''}" data-rm="me">${famArm === 'me' ? '確定離開？再按一次' : '離開共用'}</button>`}</div>`;
+}
+function bindFam() {
+  document.querySelectorAll('[data-fam]').forEach(b => b.onclick = () => {
+    const v = b.dataset.fam;
+    if (profileMode) { profileMode = false; document.title = '韋德機車精品｜集點卡'; const cb = $('.crumb b'); if (cb) cb.textContent = '集點卡'; }
+    famErr = ''; famArm = null;
+    if (v === 'invite') return famInvite(b);
+    famBack = famView; famView = v || null; render(); window.scrollTo(0, 0);
+  });
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.rm;
+    if (famArm !== id) { famArm = id; render(); return; }
+    b.disabled = true; b.textContent = '處理中…'; rev++;
+    try { const j = await api('familyLeave', id === 'me' ? {} : { id }); famArm = null; repCache = null; applyCard(j); toast(id === 'me' ? '已離開共用' : '已移除'); }
+    catch (e) { famArm = null; render(); toast('沒有成功，請再試一次'); }
+  });
+}
+async function famInvite(btn) {
+  btn.disabled = true; btn.textContent = '產生中…';
+  try { famInfo = await api('familyInvite'); famView = 'invite'; render(); window.scrollTo(0, 0); startPoll(); }
+  catch (e) { famView = 'fail'; famErr = e.reason ? e.message : '網路不穩，請再試一次'; render(); }
+}
+const joinLink = code => `https://liff.line.me/${LIFF_ID}?join=${code}`;
+function renderFam() {
+  const back = t => `<button class="link" data-fam="">${t}</button>`;
+  const err = famErr ? `<div class="err">${esc(famErr)}</div>` : '';
+  const head = (t, x) => `<div class="head"><h1>${t}</h1><div class="subtitle">${x}</div></div>`;
+  let h = '';
+  if (famView === 'help') h = head('家人一起集點', '夫妻用不同的 LINE，也能集在同一張卡。三個步驟就好：') + `
+    <div class="card">
+      <div class="step"><div class="no">1</div><div class="bd"><span class="by">已經在集點的人</span><b class="t">打開集點卡，按「邀請家人」</b><div class="mock">邀請家人</div></div></div>
+      <div class="step"><div class="no">2</div><div class="bd"><span class="by">已經在集點的人</span><b class="t">按「用 LINE 傳給家人」，選家人傳出去</b><div class="mock g">用 LINE 傳給家人</div></div></div>
+      <div class="step"><div class="no">3</div><div class="bd"><span class="by b">收到的家人</span><b class="t">點 LINE 裡的連結，按「確定加入」就完成了</b><div class="mock k">確定加入</div></div></div>
+    </div>
+    <div class="card"><h2>常見問題</h2>
+      <div class="qa"><b>點數怎麼算？</b>兩個人原本的點數會加在一起。例如先生 3 點、太太 4 點，合起來就是 7 點。</div>
+      <div class="qa"><b>之後誰來集點？</b>誰騎車來都可以，用自己的 LINE 掃店裡牆上的 QR，點數都進同一張卡。</div>
+      <div class="qa"><b>家人會看到什麼？</b>同一張卡上的點數、車牌、姓名、手機和保養紀錄，共用的家人都看得到，也都可以兌換。請只邀請自己的家人。</div>
+      <div class="qa"><b>不想共用了？</b>在集點卡按「離開共用」就可以。點數會留在發起人的卡，你帶來的車牌會跟你走。</div>
+    </div>
+    ${state && state.meta.family && state.meta.family.on && !(state.member.family || []).length ? '<button class="btn main block" data-fam="invite">邀請家人</button><button class="btn gray block" data-fam="join">我有家人給的邀請碼</button>' : ''}${back('回到集點卡')}`;
+  else if (famView === 'invite') {
+    const text = `邀請你一起集韋德機車的換機油點數，點數集在同一張卡！\n\n按這裡加入：\n${joinLink(famInfo.code)}\n\n邀請碼 ${famInfo.code}（${fmt(famInfo.exp)} 前有效）`;
+    h = head('邀請家人', '把邀請傳給家人，對方按「確定加入」就完成了。') + `
+    <div class="card"><a class="btn ok block" style="margin-top:0;font-size:18px;padding:16px" href="https://line.me/R/share?text=${encodeURIComponent(text)}">用 LINE 傳給家人</a>
+      <div class="hint" style="text-align:center;margin-top:18px">家人就在旁邊？請他打開集點卡，按<br>「我有家人給的邀請碼」，輸入這 6 個數字</div>
+      <div class="fcode">${esc(famInfo.code)}</div>
+      <div class="hint" style="text-align:center">${fmt(famInfo.exp)} 前有效，只能用一次</div></div>
+    <div class="hint" style="padding:0 4px">加入後，家人看得到這張卡的點數、車牌、姓名、手機和保養紀錄，也可以兌換。請只傳給自己的家人。</div>${back('回到集點卡')}`;
+  }
+  else if (famView === 'join') h = head('輸入邀請碼', '請家人打開集點卡按「邀請家人」，就會看到 6 個數字。') + err + `
+    <div class="card"><input class="fin" id="fcode" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000">
+      <button class="btn main block" id="fnext">下一步</button></div><button class="link" data-fam="help">看教學</button>${back('回到集點卡')}`;
+  else if (famView === 'confirm') { const p = famInfo;
+    h = head(`和 ${esc(p.from)} 共用集點卡`, '確定後，你們兩個的 LINE 會看到同一張卡。') + err + `
+    <div class="card"><div class="sum"><div><b>${p.theirs}</b>${esc(p.from)}</div>＋<div><b>${p.mine}</b>我</div>＝<div class="tot"><b>${p.sum}</b>合起來</div></div>
+      <div class="hint">・之後誰來掃牆上的 QR，都集在同一張<br>・兩個人都看得到點數、車牌、姓名、手機和保養紀錄<br>・不認識 ${esc(p.from)} 請不要加入</div>
+      <button class="btn ok block" id="fjoin" style="font-size:18px;padding:16px">確定加入</button></div>${back('先不要')}`; }
+  else if (famView === 'wait') h = '<div class="center">讀取邀請中…</div>';
+  else h = err + `<button class="btn main block" data-fam="">回到集點卡</button>${state ? '' : '<button class="link" data-fam="help">看教學</button>'}`;
+  $('#app').innerHTML = h;
+  bindFam();
+  document.querySelectorAll('[data-fam=""]').forEach(b => b.onclick = () => {
+    famErr = '';
+    if (famView === 'help' && famBack && famBack !== 'help') { famView = famBack; famBack = null; return render(); }
+    famView = famBack = null;
+    if (state) { render(); window.scrollTo(0, 0); } else { $('#app').innerHTML = '<div class="center">載入中…</div>'; load(false); }
+    startPoll();
+  });
+  const c = $('#fcode');
+  if (c) {
+    c.oninput = () => { c.value = c.value.replace(/\D/g, ''); };
+    $('#fnext').onclick = () => { if (c.value.length !== 6) { c.focus(); return toast('請輸入 6 個數字'); } famPeek(c.value, 'join'); };
+  }
+  if ($('#fjoin')) $('#fjoin').onclick = famJoin;
+}
+async function famPeek(code, from) {
+  famView = 'wait'; famErr = ''; render();
+  try { famInfo = await api('familyPeek', { code }); famView = 'confirm'; }
+  catch (e) { famErr = e.reason ? e.message : '網路不穩，請再試一次'; famView = e.reason === 'already' || e.reason === 'self' ? 'fail' : from; }
+  render(); window.scrollTo(0, 0);
+}
+async function famJoin() {
+  const b = $('#fjoin'); b.disabled = true; b.textContent = '加入中…'; rev++;
+  try {
+    const j = await api('familyJoin', { code: famInfo.code });
+    famView = famBack = null; famErr = ''; repCache = null;
+    notice = { type: 'ok', title: '加入成功 🎉', text: `已經和 ${j.from} 共用集點卡，目前 ${j.member.points} 點` };
+    applyCard(j); window.scrollTo(0, 0);
+    if (pendingKey !== null && !j.member.full) await selfAdd();   // 掃牆上 QR 途中加入的，接著集點
+    startPoll();
+  } catch (e) {
+    famErr = e.reason ? e.message : '網路不穩，請再按一次';
+    if (e.reason === 'already') famView = 'fail';
+    render();
+  }
 }
 
 // 保養紀錄（店務系統同步上來的，只顯示自己車牌的，不含金額）
@@ -453,7 +605,7 @@ function bindProfile(ps) {
     if (profileMode && !model) { toast('請填寫車種'); $('#fModel').focus(); return; }
     const btn = $('#save'); const label = btn.textContent; btn.disabled = true; btn.textContent = '送出中…';
     try {
-      const j = await api('saveProfile', { name: $('#fName').value, phone: $('#fPhone').value, plates, model });
+      const j = await api('saveProfile', { name: $('#fName').value, phone: $('#fPhone').value, plates, model, allPlates: true });
       rev++; state.member = j.member; saveSnap(); profOpen = false; repCache = null;
       if (profileMode) {
         // 用客人的名義在聊天室留一則訊息 → 聊天室就會出現，老闆可以直接回覆
@@ -471,7 +623,14 @@ function bindProfile(ps) {
       }
       if (pendingKey && plates.length === 1 && !j.member.full) return selfAdd(plates[0]);
       render(); toast('已儲存');
-    } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = label; }
+    } catch (e) {
+      btn.disabled = false; btn.textContent = label;
+      if (e.reason !== 'taken') return toast(e.message);
+      // 車牌被家人登記過：直接在這裡教他怎麼共用
+      const box = $('#plateErr');
+      box.innerHTML = `${esc(e.message)}<div class="row"><button class="btn ghost" data-fam="help">看教學</button><button class="btn main" data-fam="join">輸入邀請碼</button></div>`;
+      bindFam(); box.scrollIntoView({ block: 'center' });
+    }
   };
 }
 
@@ -517,6 +676,7 @@ async function selfAdd(plate) {
 }
 let profOpen = null; // 記住「我的資料」有沒有展開
 function editing() {
+  if (famView && famView !== 'invite') return true;   // 家人共用的畫面不要被自動更新蓋掉
   const a = document.activeElement;
   if (a && a.tagName === 'INPUT') return true;
   const p = document.getElementById('prof');
@@ -530,11 +690,13 @@ async function load(manual, auto) {
     if (auto && at !== rev) return;   // 等待期間客人已經集點或兌換，這份是舊的
     // 自動更新：點數沒變、或客人正在打字，就不要重畫畫面（不然鍵盤會跳掉）
     if (auto && state) {
-      const same = j.member.points === state.member.points && j.member.redeemed === state.member.redeemed;
+      const same = j.member.points === state.member.points && j.member.redeemed === state.member.redeemed
+        && famSig(j.member) === famSig(state.member);
       if (same || editing() || armed) return; // 打字中先不更新，打完下一輪再更新
     }
     if (lastPoints !== null && j.member.points > lastPoints) toast('已加 1 點！');
     if (lastPoints !== null && j.member.points < lastPoints && j.member.redeemed > state.member.redeemed) toast('兌換完成！');
+    if (famView === 'invite' && (j.member.family || []).length > (state.member.family || []).length) { famView = null; toast('家人已經加入！'); }
     applyCard(j);
     if (manual) toast('已更新');
   } catch (e) {
@@ -613,6 +775,11 @@ async function main() {
       history.replaceState(null, '', location.pathname);
       pendingKey = q.get('k') || '';
     }
+    // v14：點家人傳來的邀請連結 → 先看確認畫面
+    if (q.get('join') && !profileMode) {
+      history.replaceState(null, '', location.pathname);
+      return famPeek(q.get('join'), 'join');
+    }
     // v13：掃牆上 QR 直接集點，一次來回就好（以前要：讀卡 → 集點 → 再讀卡）
     if (pendingKey !== null && !profileMode) await selfAdd();
     else await load(false);
@@ -623,7 +790,7 @@ async function main() {
 }
 (() => {
   const raw = location.search + ' ' + (new URLSearchParams(location.search).get('liff.state') || '');
-  if (!/[?&]p=profile/.test(raw)) preview(/[?&]add=1/.test(raw));
+  if (!/[?&](p=profile|join=)/.test(raw)) preview(/[?&]add=1/.test(raw));
   document.addEventListener('DOMContentLoaded', main);   // LINE 元件（defer）這時一定已經載入
 })();
 </script>
